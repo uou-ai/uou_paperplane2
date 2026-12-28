@@ -77,11 +77,36 @@ function port(me, D) {
 <div class="split even"><section class="pane"><h3>직접 적어 넣기</h3><form id="ownf" class="line"><label class="f">할 일<input id="own" maxlength="40" required placeholder="예: 전공 스터디 만들기"></label><label class="f">학기<select id="ownt">${TERMS.filter(t => t >= next).map(t => `<option value="${t}">${TN(t)}</option>`).join('')}</select></label><button>넣기</button></form><label class="f">메모<textarea id="memo" maxlength="400" rows="4" placeholder="이 길을 고른 이유나 궁금한 점을 적어 두세요.">${E(W.memo)}</textarea></label></section>
 <section class="pane"><h3>학교에서 실제로 연 비교과 찾기</h3>${finder()}</section></div>`;
 }
-// 학교 API의 프로그램 이름을 찾아 계획에 넣는다. 노트북 서버로 열었을 때만 보인다.
+// 학교 비교과에서 이름으로 찾아 계획에 넣는다.
+const nm = p => p.name.replace(/^\(20\d\d-[^)]*\)\s*/, ''), found = (p, yy, extra = '') => `<li><span><b>${E(nm(p))}</b><small>${E(p.kind)}${p.kind ? ', ' : ''}${yy}년 ${E(p.term)}학기, ${p.times > 1 ? `${p.times}번 열려 ` : ''}모두 ${N(p.n)}명 참석</small>${extra}</span>${ctx.me.role === 'stu' ? `<button type="button" data-prog="${E(nm(p))}" aria-label="${E(nm(p))} 담기">담기</button>` : ''}</li>`;
 function finder() {
-  if (!store.server?.programs) return '<p class="s">학교 비교과 자료는 키가 있는 노트북에서 실행할 때만 볼 수 있습니다. 이 주소에서는 연습용 자료만 보여 줍니다.</p>';
-  const L = G.prog, q = (G.pq || '').trim().toLowerCase(), l = Array.isArray(L) ? L.filter(p => p.프로그램명.toLowerCase().includes(q)) : [];
-  return `<form id="pf" class="line"><label class="f">연도<select id="pyy">${[0, 1, 2].map(i => new Date().getFullYear() - i).map(y => `<option ${String(y) === G.yy ? 'selected' : ''}>${y}</option>`).join('')}</select></label><label class="f">프로그램 이름<input id="pq" value="${E(G.pq || '')}" placeholder="예: 취업, 코딩"></label><button>찾기</button></form>${L === 'wait' ? '<p class="s">학교 자료를 받는 중입니다.</p>' : typeof L === 'string' ? `<p class="bad">${E(L)}</p>` : L ? `<p class="s">${N(l.length)}개를 찾았습니다.${l.length > 30 ? ' 30개만 보여 줍니다.' : ''}</p><ul class="found">${l.slice(0, 30).map(p => `<li><span><b>${E(p.프로그램명)}</b><small>${E(p.년도)}년 ${E(p.학기)}학기, 교육 ${E(p.교육시간)}시간, 참석 ${N(p.출석학생수 || 0)}명</small></span><button type="button" data-prog="${E(p.프로그램명)}">담기</button></li>`).join('')}</ul>` : ''}`;
+  const B = need(); if (typeof B === 'string') return B;
+  const q = (G.pq || '').trim().toLowerCase(), l = q ? Object.keys(B.years).sort().reverse().flatMap(y => B.years[y].filter(p => (p.kind + p.name).toLowerCase().includes(q)).map(p => [p, y])) : [];
+  return `<form id="pf" class="line"><label class="f">프로그램 이름<input id="pq" value="${E(G.pq || '')}" placeholder="예: 취업, 코딩, 현장실습"></label><button>찾기</button></form>${q ? `<p class="s">${N(l.length)}개를 찾았습니다.${l.length > 20 ? ' 20개만 보여 줍니다.' : ''}</p><ul class="found">${l.slice(0, 20).map(([p, y]) => found(p, y)).join('')}</ul>` : '<p class="s"><a href="#career/club">우리 학부 학생이 많이 간 비교과 보기</a></p>'}`;
+}
+// 비교과 파일은 처음 쓸 때 한 번 읽는다. 읽는 동안에는 안내 문장을 돌려준다.
+function need() {
+  if (G.book) return G.book; if (G.bookErr) return `<p class="bad">${E(G.bookErr)}</p>`;
+  const g = G; store.clubs().then(b => { g.book = b; }, e => { g.bookErr = e.message; }).then(() => { if (g === G && ['club', 'port'].includes(ctx.tab)) ctx.draw(); });
+  return '<p class="s">학교 비교과를 불러오는 중입니다.</p>';
+}
+
+/* 학교 비교과: 학부별로 많이 간 프로그램. 전공 이름이 가상 자료와 달라 비슷한 학부를 이어 둔다. */
+// 같은 학기에 같은 이름으로 여러 번 연 것은 하나로 합친다.
+const merge = l => { const m = new Map(); for (const p of l) { const k = p.term + p.kind + nm(p), o = m.get(k); if (!o) m.set(k, { ...p, unit: { ...p.unit }, times: 1 }); else { o.n += p.n; o.times++; for (const [u, v] of Object.entries(p.unit)) o.unit[u] = (o.unit[u] || 0) + v; } } return [...m.values()]; };
+const NEAR = { 기계공학: ['기계공학부', '미래모빌리티공학부'], 전기전자공학: ['전기공학부', '전기전자융합학부'], 경영학: ['경영학부', '경영경제융합학부'], 컴퓨터공학: ['IT융합학부', 'ICT융합학부'], 화학공학: ['화학공학부', '에너지화학공학부'], 행정학: ['사회과학부', '공공인재학부'] };
+function club(me) {
+  const B = need(); if (typeof B === 'string') return B;
+  const F = G.club ??= { yy: B.years['2025'] ? '2025' : Object.keys(B.years)[0], u: me.role === 'stu' && NEAR[ST[me.who].m] ? '*' + ST[me.who].m : '', t: '' };
+  const L = merge(B.years[F.yy]), mine = F.u[0] === '*' ? NEAR[F.u.slice(1)] : F.u ? [F.u] : null, of = p => mine ? mine.reduce((a, u) => a + (p.unit[u] || 0), 0) : p.n, units = {};
+  for (const p of L) for (const [u, v] of Object.entries(p.unit)) units[u] = (units[u] || 0) + v;
+  const l = L.filter(p => (!F.t || p.term === F.t) && of(p)).sort((a, b) => of(b) - of(a)), sum = l.reduce((a, p) => a + of(p), 0), kind = {}, top = l[0] ? of(l[0]) : 1; for (const p of l) { const k = p.kind || '기타'; kind[k] = (kind[k] || 0) + of(p); }
+  const opt = (v, n, on) => `<option value="${E(v)}" ${v === on ? 'selected' : ''}>${E(n)}</option>`, who = !mine ? '모든 학부' : mine.join('와 ').replace('부와 ', '부, ');
+  return `<div class="line picks"><label class="f">학부<select id="cu">${opt('', '모든 학부', F.u)}<optgroup label="전공과 가까운 학부">${Object.entries(NEAR).map(([m, x]) => opt('*' + m, `${m} (${x.join(', ')})`, F.u)).join('')}</optgroup><optgroup label="학부 하나">${Object.entries(units).sort((a, b) => b[1] - a[1]).map(([u]) => opt(u, u, F.u)).join('')}</optgroup></select></label><label class="f">연도<select id="cy">${Object.keys(B.years).sort().reverse().map(y => opt(y, y + '년', F.yy)).join('')}</select></label><label class="f">학기<select id="ct2">${opt('', '모든 학기', F.t)}${opt('1', '1학기', F.t)}${opt('2', '2학기', F.t)}</select></label></div>
+<p class="head"><b>${E(who)}</b> 학생이 ${F.yy}년에 간 비교과 <strong>${N(l.length)}개</strong>, 참석 연인원 ${N(sum)}명</p>
+${l.length ? `<div class="grid dash">${box('무엇을 하러 갔나', bars([Object.entries(kind).sort((a, b) => b[1] - a[1])], sum, { max: 12, cap: '종류별 참석 연인원' }), 'w5', '한 사람이 여러 번 가면 여러 번 셉니다.')}
+<section class="box w7"><h3>많이 간 프로그램</h3><p class="s">${me.role === 'stu' ? '마음에 드는 것을 담으면 내 포트폴리오의 다음 학기에 들어갑니다.' : '참석 인원이 많은 순서입니다.'}</p><ul class="found">${l.slice(0, G.more ? 60 : 12).map(p => found(p, F.yy, `<span class="pb"><i style="width:${Math.max(2, Math.round(of(p) / top * 100))}%"></i></span><em>${mine ? '이 학부 ' : ''}${N(of(p))}명</em>`)).join('')}</ul>${l.length > 12 && !G.more ? '<button type="button" id="more">더 보기</button>' : ''}</section></div>` : '<p class="empty">이 조건에 맞는 비교과가 없습니다.</p>'}
+<p class="s">학교 비교과 API로 ${E(B.made)}에 받은 자료입니다. 참석자가 5명 미만인 프로그램과 학부는 빼고 보여 줍니다. 같은 프로그램이 올해도 열리는지는 학교에 확인하세요.</p>`;
 }
 
 /* 4. 학생 포트폴리오(교원) */
@@ -92,10 +117,10 @@ function folio(me, D) {
   return `<div class="saved">${l.map(x => `<button type="button" data-look="${x.id}" aria-pressed="${x === p}"><b>${E(ST[x.who].n)}</b> ${E(x.job)}<small>${E(x.co || '취업처 미정')}, ${md(x.at)} 저장</small></button>`).join('')}</div>${sheet(p, p.who, D, false)}${p.memo ? `<section class="says"><h3>학생 메모</h3><p>${E(p.memo)}</p></section>` : ''}${says(p)}<form id="cf" data-id="${p.id}"><label class="f">의견 남기기<input id="ct" maxlength="200" required placeholder="학생 포트폴리오에 함께 보입니다"></label><button class="go">의견 남기기</button></form>`;
 }
 
-const tabsOf = me => [['map', '취업 현황'], ['path', '선배 따라가기'], ...(me.role === 'stu' ? [['port', '내 포트폴리오']] : can(me, '학생 포트폴리오 보기') ? [['folio', '학생 포트폴리오']] : [])];
+const tabsOf = me => [['map', '취업 현황'], ['path', '선배 따라가기'], ['club', '학교 비교과'], ...(me.role === 'stu' ? [['port', '내 포트폴리오']] : can(me, '학생 포트폴리오 보기') ? [['folio', '학생 포트폴리오']] : [])];
 export function view(me, t, D) {
   start(me, D); const tabs = tabsOf(me); if (!tabs.some(x => x[0] === t)) t = 'map'; if (t === 'path' && me.role === 'stu') aim();
-  return `<div class="page"><header class="top"><h1>취업길라잡이</h1><nav class="tabs" aria-label="취업길라잡이 화면">${tabs.map(([k, n]) => `<a href="#career/${k}" ${k === t ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav></header>${D.virtual ? '<p class="fake">연습용 자료입니다. 졸업생, 회사, 비율은 모두 지어낸 것입니다.</p>' : ''}${{ map, path, port, folio }[t](me, D)}</div>`;
+  return `<div class="page"><header class="top"><h1>취업길라잡이</h1><nav class="tabs" aria-label="취업길라잡이 화면">${tabs.map(([k, n]) => `<a href="#career/${k}" ${k === t ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav></header>${t === 'club' ? '<p class="fake real">학교가 해커톤용으로 준 비교과 자료입니다. 이름과 학번은 없습니다.</p>' : D.virtual ? '<p class="fake">연습용 자료입니다. 졸업생, 회사, 비율은 모두 지어낸 것입니다.</p>' : ''}${{ map, path, port, folio, club }[t](me, D)}</div>`;
 }
 // 목표를 정한다. 같은 전공 안에서 바꾸면 담아 둔 것은 그대로 두고 새 길로 시작한다. 전공을 바꾸면 전공마다 따로 기억한다.
 function aim() { const W = G.W; if (G.major === '전체' || !G.job || !W) return; if (W.major !== G.major) { (G.keep ??= {})[W.major] = [W, G.saved]; [G.W, G.saved] = G.keep[G.major] || [fresh(G.major), '']; G.W.job = G.job; G.W.co = G.co; } else if (W.job !== G.job || W.co !== G.co) { if (W.id) W.id = 0; W.job = G.job; W.co = G.co; } }
@@ -108,8 +133,9 @@ document.addEventListener('click', e => {
   else if (b.id === 'follow') { if (stu) aim(); return ctx.go('career', 'path'); }
   else if (d.item && stu) { if (W.items[d.item]) delete W.items[d.item]; else { const st = D.stats[W.major], i = st.items.find(x => x.id === d.item), n = past(me.who, st, W.major).next; W.items[d.item] = i.t > n ? i.t : n; } }
   else if (b.id === 'addall' && stu) { const st = D.stats[W.major], P = past(me.who, st, W.major); let n = 0; for (const i of rows(st, rates(st, G.job, G.co).r)) if (best(i) && !P.o[i.id] && !W.items[i.id]) { W.items[i.id] = i.t > P.next ? i.t : P.next; n++; } say(n ? `${n}개를 담았습니다. 포트폴리오에서 학기를 옮길 수 있습니다` : '이미 모두 담았거나 했습니다'); }
+  else if (b.id === 'more') G.more = 1;
   else if ('odel' in d) W.own.splice(+d.odel, 1);
-  else if (d.prog) { const n = d.prog.slice(0, 80); if (W.own.some(o => o.n === n)) return say('이미 담은 프로그램입니다'); W.own.push({ n, t: past(me.who, D.stats[W.major], W.major).next, real: 1 }); say('담았습니다. 학기를 옮길 수 있습니다'); }
+  else if (d.prog && stu) { const n = d.prog.slice(0, 80); if (W.own.some(o => o.n === n)) return say('이미 담은 프로그램입니다'); W.own.push({ n, t: past(me.who, D.stats[W.major], W.major).next, real: 1 }); say(W.job ? '내 포트폴리오에 담았습니다' : '담았습니다. 직무를 고르면 포트폴리오에서 볼 수 있습니다'); }
   else if (d.plan) { if (+d.plan === W.id && !dirty()) return; if (dirty() && !confirm('저장하지 않은 내용이 있습니다. 다른 길을 열까요?')) return; const p = store.load().plans.find(x => x.id === +d.plan); if (p) open_(p); }
   else if (d.look) G.look = +d.look;
   else if (b.id === 'save') { try { G.W.id = store.change(s => { const v = { ...structuredClone(W), who: me.who, at: today() }, old = s.plans.find(p => p.id === W.id && p.who === me.who) || s.plans.find(p => p.who === me.who && p.major === W.major && p.job === W.job && p.co === W.co); if (old) return Object.assign(old, v, { id: old.id }).id; v.id = s.nextPlan++; v.comments = []; s.plans.push(v); return v.id; }); G.saved = snap(); say('포트폴리오를 저장했습니다'); } catch (x) { return say(x.message); } }
@@ -117,9 +143,9 @@ document.addEventListener('click', e => {
   else if (b.id === 'print') return print();
   else return; ctx.draw();
 });
-document.addEventListener('change', e => { const x = e.target, W = G.W; if (!ctx?.me || !G.major) return; if (x.id === 'showall') G.all = x.checked; else if (x.id === 'cosel') { G.co = x.value; if (ctx.me.role === 'stu') aim(); } else if (x.dataset.mv) W.items[x.dataset.mv] = x.value; else if (x.dataset.omv) W.own[+x.dataset.omv].t = x.value; else if (x.id === 'memo') { } else return; const id = x.id; ctx.draw(); if (id) $('#' + id)?.focus({ preventScroll: true }); });
+document.addEventListener('change', e => { const x = e.target, W = G.W; if (!ctx?.me || !G.major) return; if (x.id === 'showall') G.all = x.checked; else if (x.id === 'cosel') { G.co = x.value; if (ctx.me.role === 'stu') aim(); } else if (['cu', 'cy', 'ct2'].includes(x.id)) { G.club[{ cu: 'u', cy: 'yy', ct2: 't' }[x.id]] = x.value; G.more = 0; } else if (x.dataset.mv) W.items[x.dataset.mv] = x.value; else if (x.dataset.omv) W.own[+x.dataset.omv].t = x.value; else if (x.id === 'memo') { } else return; const id = x.id; ctx.draw(); if (id) $('#' + id)?.focus({ preventScroll: true }); });
 document.addEventListener('input', e => { if (e.target.id === 'memo' && G.W) { G.W.memo = e.target.value; const s = $('#save'); if (s) s.disabled = !dirty(); } });
-document.addEventListener('submit', async e => { const f = e.target, me = ctx?.me; if (!me || !['ownf', 'pf', 'cf'].includes(f.id)) return; e.preventDefault();
+document.addEventListener('submit', e => { const f = e.target, me = ctx?.me; if (!me || !['ownf', 'pf', 'cf'].includes(f.id)) return; e.preventDefault();
   if (f.id === 'ownf') { const n = $('#own').value.trim(); if (!n) return; G.W.own.push({ n, t: $('#ownt').value }); ctx.draw(); $('#own')?.focus({ preventScroll: true }); }
   else if (f.id === 'cf') { const x = $('#ct').value.trim(); if (!x) return; try { store.change(s => { const p = s.plans.find(p => p.id === +f.dataset.id); if (!p) throw new Error('학생이 지운 포트폴리오입니다'); p.comments.push({ w: me.name + (me.role === 'admin' ? '' : ' 교수'), t: today(), x }); }); } catch (y) { return say(y.message); } ctx.draw(); say('의견을 남겼습니다'); }
-  else { const yy = $('#pyy').value; G.pq = $('#pq').value; if (yy !== G.yy || !Array.isArray(G.prog)) { G.yy = yy; G.prog = 'wait'; ctx.draw(); let v; try { v = await store.programs(yy); } catch (x) { v = x.message; } if (G.yy !== yy) return; G.prog = v; } if (ctx.tab === 'port') ctx.draw(); } });
+  else { G.pq = $('#pq').value; ctx.draw(); $('#pq')?.focus({ preventScroll: true }); } });

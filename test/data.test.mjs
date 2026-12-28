@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { summary, cleanPrograms } from '../server/server.mjs';
+import { row, title } from '../tools/programs.mjs';
 const text = fs.readFileSync(new URL('../data/career.json', import.meta.url), 'utf8'), D = JSON.parse(text);
 
 test('공개 파일에는 개인 번호가 없고 가상 자료만 있다', () => { assert.equal(D.virtual, true); assert.doesNotMatch(text, /V\d{5}|가상번호|학번/); });
@@ -15,3 +16,12 @@ test('출석 자료는 이름과 학번을 버리고 인원만 남긴다', () =>
   assert.doesNotMatch(JSON.stringify(s), /가나다|2099/); assert.deepEqual(s.학부, { list: [['가학부', 7]], rest: 5 }); assert.equal(summary(l.slice(0, 4)).small, true); assert.equal(summary(l.slice(0, 4)).n, null);
 });
 test('프로그램 자료는 정한 칸만 내보낸다', () => assert.deepEqual(Object.keys(cleanPrograms([{ 신청번호: '1', 성명: 'x' }])[0]).includes('성명'), false));
+test('비교과 공개 파일에는 정한 칸과 5명 이상인 인원만 있다', () => {
+  const text = fs.readFileSync(new URL('../data/programs.json', import.meta.url), 'utf8'), B = JSON.parse(text), l = Object.values(B.years).flat();
+  assert.ok(l.length > 100); assert.doesNotMatch(text, /성명|학번"|01\d-?\d{3,4}-?\d{4}|@/);
+  for (const p of l) { assert.deepEqual(Object.keys(p), ['no', 'term', 'kind', 'name', 'from', 'to', 'n', 'unit']); assert.ok(p.n >= 5 && p.name); for (const v of Object.values(p.unit)) assert.ok(v >= 5); }
+});
+test('비교과를 묶을 때 이름과 학번, 연락처를 버린다', () => {
+  const sum = summary([...Array(6)].map((_, i) => ({ 학번: '2099' + i, 성명: '가나다', 학부명: '가학부' }))), r = row({ 신청번호: '1', 학기: '1', 프로그램명: '취업지원 - 역량개발  특강 010-1234-5678', 출석학생수: '6' }, sum);
+  assert.deepEqual([r.kind, r.name, r.unit], ['취업지원 - 역량개발', '특강', { 가학부: 6 }]); assert.doesNotMatch(JSON.stringify(r), /가나다|2099/); assert.equal(title('문의 a.b@c.kr'), '문의');
+});

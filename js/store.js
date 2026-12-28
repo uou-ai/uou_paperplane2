@@ -28,5 +28,8 @@ export async function open() {
   if (server?.career) try { return await json('api/career'); } catch { }
   return json('data/career.json');
 }
+// 학교 비교과를 학부별 인원으로 묶어 둔 파일(npm run programs). GitHub 주소에서도 쓴다.
+let book = null;
+export const clubs = () => book ??= json('data/programs.json').catch(e => { book = null; throw e; });
 export const programs = yy => json('api/programs?yy=' + yy);
 export const attendance = no => json('api/attendance?no=' + encodeURIComponent(no));

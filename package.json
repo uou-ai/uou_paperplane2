@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=.env server/server.mjs",
     "make": "node tools/make.mjs && node tools/aggregate.mjs",
     "real": "node tools/aggregate.mjs real",
+    "programs": "node --env-file=.env tools/programs.mjs",
     "test": "node --test test/*.test.mjs"
   }
 }
