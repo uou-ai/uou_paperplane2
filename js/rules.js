@@ -45,10 +45,12 @@ const state=a=>a.dead?'반려':a.hold?'보완 요청':now(a)?RO[now(a)]+(now(a)=
 const mine=(a,r,prof,unit,sign)=>!a.hold&&now(a)===r&&(r!=='dean'||!sign||(sign==='top')===(a.sg===SG.length-1))&&(r==='prof'?a.cs.some(c=>c.s==='wait'&&C[c.c].p===prof):r==='acad'||!unit||ST[a.who].u===unit);
 const follow=a=>!now(a)&&!a.dead&&a.type==='결시'?a.cs.filter(c=>c.s==='ok'&&!c.mk):[];
 const LATE='시험 전에 신고하지 못한 이유를 적어 주세요.',filed=(d,apps)=>apps.find(a=>a.id===d.edit)?.at||today();
+// 생리 결석은 월 1일(제35조 제1항 제3호). 같은 달에 이미 낸 신고를 찾는다. 반려된 신고와 지금 고치는 신고는 세지 않는다.
+const monthly=(d,apps,who)=>d.type==='결석'&&d.r==='3'&&d.from?apps.find(a=>a.who===who&&a.r==='3'&&!a.dead&&a.id!==d.edit&&a.from.slice(0,7)===d.from.slice(0,7)):undefined;
 function check(d,apps,who){const e=[],r=R[d.r],cs=ST[who].cl.filter(c=>slots(c,d.from,d.to).length&&!d.off.includes(c));
 if(!d.from||!d.to)e.push('기간을 넣어 주세요.');else if(d.from>d.to)e.push('끝나는 날이 시작하는 날보다 빠릅니다.');else{const n=gap(d.from,d.to)+1;
 if(r.max&&n>r.max)e.push(`이 사유는 한 번에 ${r.max}일까지 신고할 수 있습니다.`);
-if(d.r==='3'){const p=apps.filter(a=>a.who===who&&a.r==='3'&&!a.dead&&a.id!==d.edit);if(p.some(a=>a.from.slice(0,7)===d.from.slice(0,7)))e.push('이번 달에 이미 신고했습니다. 월 1일까지입니다.');if(p.length>=4)e.push('이번 학기 4일을 모두 썼습니다.')}
+if(d.r==='3'){const p=apps.filter(a=>a.who===who&&a.r==='3'&&!a.dead&&a.id!==d.edit);const m=monthly(d,apps,who);if(m)e.push(`${dt(m.from).getMonth()+1}월에 이미 생리 결석을 신고했습니다(${m.id}번, ${md(m.from)}). 월 1일까지만 신청할 수 있습니다.`);if(p.length>=4)e.push('이번 학기 4일을 모두 썼습니다.')}
 if(P.신고기한!=null&&gap(d.to,today())>P.신고기한)e.push(`마지막 날부터 ${P.신고기한}일 안에 신고해야 합니다.`);
 if(!cs.length)e.push('신고할 과목이 없습니다. 기간이나 과목 선택을 확인해 주세요.');
 const dup=apps.find(a=>a.who===who&&!a.dead&&a.id!==d.edit&&a.type===d.type&&a.from<=d.to&&a.to>=d.from&&a.cs.some(c=>c.s!=='no'&&cs.includes(c.c)));if(dup)e.push(`같은 기간과 과목의 신고(${dup.id}번)가 이미 있습니다.`)}
@@ -86,4 +88,4 @@ function seen(a,who){if(a?.who!==who)throw new Error('내 신고만 확인할 �
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,check,asApp,submit,act,rejects,unread,seen,mark}})();
+return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,seen,mark}})();

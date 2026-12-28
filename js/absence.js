@@ -46,11 +46,12 @@ const logs = a => `<h3>처리 기록</h3><ol class="log">${a.log.map(l => `<li><
 
 const chk = (d, me) => RL.check(d, store.load().apps, me.who);
 function form(me) {
-  const d = S.draft, r = R[d.r], { e, tm } = chk(d, me), av = ST[me.who].cl.filter(c => slots(c, d.from, d.to).length), a = RL.asApp(d, store.load().apps, me.who);
+  const d = S.draft, r = R[d.r], { e, tm } = chk(d, me), av = ST[me.who].cl.filter(c => slots(c, d.from, d.to).length), a = RL.asApp(d, store.load().apps, me.who), mon = RL.monthly(d, store.load().apps, me.who);
   return `<section class="strip"><h2>${d.edit ? d.edit + '번 신고 고치기' : '새 신고'}</h2><p>이 신고가 거쳐 갈 순서입니다.</p>${track(a)}</section><div class="split"><section class="pane">
 <fieldset class="duo"><legend>무엇을 신고하나요</legend>${['결석', '결시'].map(t => `<label class="pick"><input type="radio" name="ty" data-d="type" value="${t}" ${d.type === t ? 'checked' : ''}>${t === '결석' ? '결석(수업)' : '결시(시험)'}</label>`).join('')}</fieldset>
 <label class="f">사유<select id="fr" data-d="r">${Object.entries(R).sort((x, y) => parseInt(x[0]) - parseInt(y[0])).map(([k, v]) => `<option value="${k}" ${k === d.r ? 'selected' : ''}>${E(v.n)}${d.type === '결시' && !v.ex ? ' (결시 불가)' : ''}</option>`).join('')}</select></label>
 <div class="note"><b>제35조 안내</b><br>${E(r.tip)}${r.must && (d.type === '결석' || r.ex) ? '<br>요건에 맞으면 반드시 승인되는 사유입니다.' : ''}</div>
+${mon ? `<div class="note no" role="alert"><b>${dt(mon.from).getMonth() + 1}월에는 생리 결석을 더 신청할 수 없습니다</b><br>생리 결석은 한 달에 1일까지입니다(학사운영 규정 제35조 제1항 제3호).<br>이미 낸 신고: ${mon.id}번, ${md(mon.from)}, ${state(mon)}<br>다른 달의 날짜나 다른 사유를 골라 주세요.</div>` : ''}
 <div class="duo"><label class="f">시작하는 날<input type="date" id="ff" data-d="from" value="${E(d.from)}"></label><label class="f">끝나는 날<input type="date" id="ft" data-d="to" value="${E(d.to)}"></label></div>
 <fieldset><legend>${d.type === '결시' ? '시험을 못 보는 과목' : '빠지는 과목'}</legend>${av.map(c => `<label class="pick"><input type="checkbox" id="c${c}" data-c="${c}" ${d.off.includes(c) ? '' : 'checked'}><span>${E(C[c].n)}<small>${C[c].p} 교수, ${slots(c, d.from, d.to).map(w => DW[w[0]] + ' ' + w[1]).join(', ')}</small></span></label>`).join('') || '<p class="empty">이 기간에는 수업이 없습니다. 날짜를 바꿔 주세요.</p>'}</fieldset>
 ${d.type !== '결시' ? '' : `<div class="note ${tm?.k === 'late' ? 'warn' : ''}"><b>${tm?.k === 'late' ? '사후 신고입니다' : tm?.k === 'day' ? '시험 당일 신고입니다' : '시험 시작 전에 신고하세요'}</b><br>결시는 시험이 시작되기 전에 신고해야 합니다(학칙 제33조 제3항).${tm?.k === 'late' ? `<br>이미 시험일이 지난 과목: ${E(tm.m)}${P.결시사후신고 ? '<br>늦은 이유를 적어 내면 승인하는 분이 보고 판단합니다.' : ''}` : tm?.k === 'day' ? `<br>오늘 시험인 과목: ${E(tm.m)}` : ''}</div>`}

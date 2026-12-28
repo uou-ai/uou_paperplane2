@@ -35,6 +35,14 @@ test('반드시 승인할 사유는 반려할 수 없고, 보완을 요청하면
 test('생리 결석은 결시로 낼 수 없고, 증빙과 사후 신고 이유를 확인한다', () => {
   assert.throws(() => make({ r: '3' }), /결시 신고를 할 수 없/); assert.throws(() => make({ doc: '' }), /증빙/); assert.throws(() => make({ from: '2026-12-14', to: '2026-12-14' }), /이유/);
 });
+test('생리 결석은 같은 달에 두 번 신청할 수 없다', () => {
+  const day = (from, o) => draft({ type: '결석', r: '3', doc: '', from, to: from, ...o }), a = Object.assign(submit(day('2026-11-02'), [], 'h'), { id: 1 });
+  assert.throws(() => submit(day('2026-11-30'), [a], 'h'), /11월에 이미 .*1번.*월 1일까지만/); assert.equal(RULES.monthly(day('2026-11-30'), [a], 'h'), a);
+  assert.doesNotThrow(() => submit(day('2026-12-01'), [a], 'h')); assert.doesNotThrow(() => submit(day('2027-11-01'), [a], 'h'));
+  assert.doesNotThrow(() => submit(day('2026-11-30'), [a], 'm')); assert.doesNotThrow(() => submit(day('2026-11-30', { r: '5', doc: '확인서.pdf' }), [a], 'h'));
+  a.hold = { w: '한바다 교수', y: '확인' }; assert.throws(() => submit(day('2026-11-30'), [a], 'h'), /이미/); assert.doesNotThrow(() => submit(day('2026-11-30', { edit: 1 }), [a], 'h'));
+  a.dead = 1; assert.doesNotThrow(() => submit(day('2026-11-03'), [a], 'h'));
+});
 test('반려되면 신고한 학생에게만 알리고, 확인하면 사라진다', () => {
   const { unread, seen } = RULES, a = make({}); assert.equal(unread([a], 'h').length, 0);
   act(a, 'prof', '한바다', 'no', 'a', '증빙 날짜가 다릅니다'); assert.equal(a.dead, undefined);
