@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { summary, cleanPrograms } from '../server/server.mjs';
+import { facts, problem, explain } from '../server/ai.mjs';
 import { row, title } from '../tools/programs.mjs';
 const text = fs.readFileSync(new URL('../data/career.json', import.meta.url), 'utf8'), D = JSON.parse(text);
 
@@ -24,4 +25,11 @@ test('비교과 공개 파일에는 정한 칸과 5명 이상인 인원만 있�
 test('비교과를 묶을 때 이름과 학번, 연락처를 버린다', () => {
   const sum = summary([...Array(6)].map((_, i) => ({ 학번: '2099' + i, 성명: '가나다', 학부명: '가학부' }))), r = row({ 신청번호: '1', 학기: '1', 프로그램명: '취업지원 - 역량개발  특강 010-1234-5678', 출석학생수: '6' }, sum);
   assert.deepEqual([r.kind, r.name, r.unit], ['취업지원 - 역량개발', '특강', { 가학부: 6 }]); assert.doesNotMatch(JSON.stringify(r), /가나다|2099/); assert.equal(title('문의 a.b@c.kr'), '문의');
+});
+test('AI에게는 계산 결과만 보내고, 틀린 글은 버린다', async () => {
+  const st = D.stats['기계공학'], job = st.job[0][0][0], co = st.jobs[job].co[0][0][0], q = { major: '기계공학', job, co, next: '4-1', have: st.items.slice(0, 5).map(i => i.id), plan: {}, name: '김하늘', memo: '비밀 메모' }, f = facts(D, q);
+  assert.doesNotMatch(f.text, /김하늘|비밀|2099/); assert.match(f.text, new RegExp(co)); assert.equal(facts(D, { ...q, job: '없는 직무' }), null); assert.equal(facts(D, { ...q, job: '__proto__' }), null);
+  const ok = '지금까지 한 활동을 계획에 맞춰 잘 살펴보고 있습니다. 다음 학기에는 선배들이 많이 한 항목을 하나씩 살펴보면 좋겠습니다.';
+  assert.equal(problem(ok, f), ''); assert.match(problem(ok + ' 합격 확률은 98.7%입니다.', f), /숫자|단정/); assert.match(problem(ok + ' 취업에 유리합니다.', f), /단정/);
+  let n = 0; assert.equal(await explain(f, async () => n++ ? ok : ok + ' 취업에 유리합니다.'), ok); await assert.rejects(explain(f, async () => ok + ' 취업에 유리합니다.'));
 });

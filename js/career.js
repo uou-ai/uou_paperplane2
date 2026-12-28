@@ -73,10 +73,17 @@ function port(me, D) {
   let h = mine.length ? `<div class="saved"><h3>저장한 길</h3>${mine.map(p => `<button type="button" data-plan="${p.id}" aria-pressed="${p.id === W.id}"><b>${E(p.job)}</b> ${E(p.co || '')}<small>${md(p.at)} 저장${p.comments.length ? `, 의견 ${p.comments.length}` : ''}</small></button>`).join('')}</div>` : '';
   if (!W.job) return h + `<div class="empty big"><p>아직 목표가 없습니다. 직무와 취업처를 고르면 선배가 한 것을 학기별로 담아 저장할 수 있습니다.</p><a class="btn go" href="#career/map">직무 고르러 가기</a></div>`;
   const cur = mine.find(p => p.id === W.id);
-  return h + `<div class="act top-act"><button type="button" class="go" id="save" ${d ? '' : 'disabled'}>${W.id ? '바뀐 내용 저장' : '포트폴리오 저장'}</button><span class="s">${d ? '저장하지 않은 내용이 있습니다.' : `${cur ? md(cur.at) + ' 저장했습니다.' : ''}`}</span><a class="btn" href="#career/path">선배 기록에서 더 담기</a><button type="button" id="print">인쇄</button>${W.id ? '<button type="button" class="danger" id="del">이 길 지우기</button>' : ''}</div>${sheet(W, me.who, D, true)}${says(cur)}
+  return h + `<div class="act top-act"><button type="button" class="go" id="save" ${d ? '' : 'disabled'}>${W.id ? '바뀐 내용 저장' : '포트폴리오 저장'}</button><span class="s">${d ? '저장하지 않은 내용이 있습니다.' : `${cur ? md(cur.at) + ' 저장했습니다.' : ''}`}</span><a class="btn" href="#career/path">선배 기록에서 더 담기</a><button type="button" id="print">인쇄</button>${W.id ? '<button type="button" class="danger" id="del">이 길 지우기</button>' : ''}</div>${sheet(W, me.who, D, true)}${aiBox(me, D)}${says(cur)}
 <div class="split even"><section class="pane"><h3>직접 적어 넣기</h3><form id="ownf" class="line"><label class="f">할 일<input id="own" maxlength="40" required placeholder="예: 전공 스터디 만들기"></label><label class="f">학기<select id="ownt">${TERMS.filter(t => t >= next).map(t => `<option value="${t}">${TN(t)}</option>`).join('')}</select></label><button>넣기</button></form><label class="f">메모<textarea id="memo" maxlength="400" rows="4" placeholder="이 길을 고른 이유나 궁금한 점을 적어 두세요.">${E(W.memo)}</textarea></label></section>
 <section class="pane"><h3>학교에서 실제로 연 비교과 찾기</h3>${finder()}</section></div>`;
 }
+// AI 설명. 계획이 바뀌면 전에 받은 글은 숨긴다.
+const aiAsk = (me, D) => { const W = G.W, P = past(me.who, D.stats[W.major], W.major); return { major: W.major, job: W.job, co: W.co, next: P.next, have: Object.keys(P.o), plan: { ...W.items } }; };
+function aiBox(me, D) {
+  const a = G.ai?.k === JSON.stringify(aiAsk(me, D)) ? G.ai : {}, on = store.server?.ai;
+  return `<section class="aibox"><h3>AI 설명</h3>${a.text ? `<p class="txt">${E(a.text)}</p><p class="s">비율은 프로그램이 계산했고 문장은 학교 AI가 썼습니다. 틀릴 수 있으니 과목과 자격은 학과에서 확인하세요.</p>` : on ? `<p>지금까지 한 것과 계획을 학교 AI가 글로 설명합니다.</p><div class="act"><button type="button" class="go" id="askai" ${a.busy ? 'disabled' : ''}>${a.busy ? 'AI가 쓰고 있습니다' : a.err ? '다시 받기' : 'AI 설명 받기'}</button><span class="s">${a.err ? E(a.err) : '전공, 직무, 취업처, 학기, 고른 항목만 보냅니다. 이름과 학번, 직접 적은 내용은 보내지 않습니다.'}</span></div>` : '<p class="s">학교 AI 키가 있는 노트북에서 실행하면 이 계획을 AI가 글로 설명해 줍니다. 이 주소에서는 키를 쓸 수 없어 보여 주지 않습니다.</p>'}</section>`;
+}
+async function askAi(me, D) { const v = aiAsk(me, D), k = JSON.stringify(v), g = G; g.ai = { k, busy: 1 }; ctx.draw(); let a; try { a = { k, text: await store.explain(v) }; } catch (x) { a = { k, err: x.message }; } if (g !== G || G.ai?.k !== k) return; G.ai = a; if (ctx.tab === 'port') ctx.draw(); say(a.text ? 'AI 설명을 받았습니다' : a.err); }
 // 학교 비교과에서 이름으로 찾아 계획에 넣는다.
 const nm = p => p.name.replace(/^\(20\d\d-[^)]*\)\s*/, ''), found = (p, yy, extra = '') => `<li><span><b>${E(nm(p))}</b><small>${E(p.kind)}${p.kind ? ', ' : ''}${yy}년 ${E(p.term)}학기, ${p.times > 1 ? `${p.times}번 열려 ` : ''}모두 ${N(p.n)}명 참석</small>${extra}</span>${ctx.me.role === 'stu' ? `<button type="button" data-prog="${E(nm(p))}" aria-label="${E(nm(p))} 담기">담기</button>` : ''}</li>`;
 function finder() {
@@ -140,6 +147,7 @@ document.addEventListener('click', e => {
   else if (d.look) G.look = +d.look;
   else if (b.id === 'save') { try { G.W.id = store.change(s => { const v = { ...structuredClone(W), who: me.who, at: today() }, old = s.plans.find(p => p.id === W.id && p.who === me.who) || s.plans.find(p => p.who === me.who && p.major === W.major && p.job === W.job && p.co === W.co); if (old) return Object.assign(old, v, { id: old.id }).id; v.id = s.nextPlan++; v.comments = []; s.plans.push(v); return v.id; }); G.saved = snap(); say('포트폴리오를 저장했습니다'); } catch (x) { return say(x.message); } }
   else if (b.id === 'del') { if (!confirm(`「${W.job}${W.co ? ', ' + W.co : ''}」 포트폴리오를 지울까요? 되돌릴 수 없습니다.`)) return; store.change(s => { s.plans = s.plans.filter(p => !(p.id === W.id && p.who === me.who)); }); G = {}; }
+  else if (b.id === 'askai' && stu) return void askAi(me, D);
   else if (b.id === 'print') return print();
   else return; ctx.draw();
 });

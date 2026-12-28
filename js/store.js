@@ -35,3 +35,5 @@ let book = null;
 export const clubs = () => book ??= json('data/programs.json').catch(e => { book = null; throw e; });
 export const programs = yy => json('api/programs?yy=' + yy);
 export const attendance = no => json('api/attendance?no=' + encodeURIComponent(no));
+// 학교 AI의 포트폴리오 설명. 전공, 직무, 취업처, 학기, 고른 항목만 보낸다.
+export async function explain(v) { const r = await fetch('api/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) }), j = await r.json().catch(() => null); if (!r.ok || !j?.text) throw new Error(j?.error || 'AI 설명을 받지 못했습니다'); return j.text; }
