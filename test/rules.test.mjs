@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+vm.runInThisContext(fs.readFileSync(new URL('../js/rules.js', import.meta.url), 'utf8'));
+const { submit, act, now, state, seed, ST, C, follow, mark, mine, today, iso, dt } = RULES;
+const next = wd => { const d = dt(today()); d.setDate(d.getDate() + ((wd + 7 - d.getDay()) % 7 || 7)); return iso(d); };
+const draft = o => ({ type: '결시', r: '5', from: next(1), to: next(1), why: '', late: '', doc: '확인서.pdf', off: [], ...o });
+const make = (o, who = 'h') => Object.assign(submit(draft(o), [], who), { id: 1 });
+
+test('교수 전원 → 학과사무실 → 학부장 → 학장실 4단계를 차례로 거친다', () => {
+  const a = make({}); assert.equal(now(a), 'prof'); assert.equal(a.cs.length, 2);
+  assert.throws(() => act(a, 'office', '', 'ok', '', '', 'eng'), /차례/);
+  act(a, 'prof', '한바다', 'ok', 'a'); assert.equal(now(a), 'prof'); act(a, 'prof', '윤슬빛', 'ok', 'b'); assert.equal(now(a), 'office');
+  act(a, 'office', '', 'ok', '', '', 'eng'); act(a, 'chair', '', 'ok', '', '', 'eng'); for (let i = 0; i < 4; i++) { assert.equal(a.sg, i); act(a, 'dean', '', 'ok', '', '', 'eng'); }
+  assert.equal(state(a), '승인 완료'); assert.equal(follow(a).length, 2); mark(a, '한바다', 'a', '별도 시험', next(3), '14시'); assert.equal(follow(a).length, 1);
+});
+test('다른 학부의 직원과 담당이 아닌 교수는 처리할 수 없다', () => {
+  const a = make({}, 'n'); assert.deepEqual(a.cs.map(c => c.c), ['f']); assert.throws(() => act(a, 'prof', '한바다', 'ok', 'f')); act(a, 'prof', '남다온', 'ok', 'f');
+  assert.equal(mine(a, 'office', '', 'eng'), false); assert.throws(() => act(a, 'office', '', 'ok', '', '', 'eng')); act(a, 'office', '', 'ok', '', '', 'biz'); assert.equal(now(a), 'chair');
+});
+test('조기취업 결석은 학사관리팀이 먼저 확인한다', () => assert.equal(now(make({ type: '결석', r: '8' })), 'acad'));
+test('반드시 승인할 사유는 반려할 수 없고, 보완을 요청하면 학생이 고쳐 다시 낸다', () => {
+  const a = make({ r: '1' }); assert.throws(() => act(a, 'prof', '한바다', 'no', 'a', '사유'), /반려할 수 없/); assert.throws(() => act(a, 'prof', '한바다', 'hold', 'a', ' '), /사유/);
+  act(a, 'prof', '한바다', 'hold', 'a', '통지서가 흐립니다'); assert.equal(state(a), '보완 요청'); submit({ ...draft({ r: '1' }), edit: 1 }, [a], 'h'); assert.equal(now(a), 'prof');
+});
+test('생리 결석은 결시로 낼 수 없고, 증빙과 사후 신고 이유를 확인한다', () => {
+  assert.throws(() => make({ r: '3' }), /결시 신고를 할 수 없/); assert.throws(() => make({ doc: '' }), /증빙/); assert.throws(() => make({ from: '2026-12-14', to: '2026-12-14' }), /이유/);
+});
+test('예시 신고는 사람과 과목이 맞다', () => { for (const a of seed().apps) { assert.ok(a.cs.every(c => C[c.c] && ST[a.who].cl.includes(c.c))); assert.ok(a.cs.every(c => RULES.slots(c.c, a.from, a.to).length)); } });

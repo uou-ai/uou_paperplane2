@@ -1,0 +1,12 @@
+{
+  "name": "uou-paperplane2",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.mjs",
+    "make": "node tools/make.mjs && node tools/aggregate.mjs",
+    "real": "node tools/aggregate.mjs real",
+    "test": "node --test test/*.test.mjs"
+  }
+}
