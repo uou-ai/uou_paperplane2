@@ -53,14 +53,25 @@ test('반려되면 신고한 학생에게만 알리고, 확인하면 사라진�
 });
 test('보완 요청과 승인은 반려 알림을 만들지 않는다', () => { const a = make({}); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'prof', '한바다', 'hold', 'a', '반려'); assert.equal(RULES.unread([a], 'h').length, 0); });
 test('신고를 내면 담당교수에게만 승인 요청을 알리고, 확인하거나 처리하면 사라진다', () => {
-  const { asks, hear } = RULES, a = make({}), n = p => asks([a], p).length;
-  assert.deepEqual(['한바다', '윤슬빛', '서가온'].map(n), [1, 1, 0]); assert.deepEqual(asks([a], '한바다')[0].cs.map(c => c.c), ['a']);
-  assert.throws(() => hear(a, '서가온'), /담당 과목/); hear(a, '한바다'); assert.deepEqual(['한바다', '윤슬빛'].map(n), [0, 1]);
+  const { asks, hear } = RULES, a = make({}), n = p => asks([a], 'prof', p).length;
+  assert.deepEqual(['한바다', '윤슬빛', '서가온'].map(n), [1, 1, 0]); assert.deepEqual(asks([a], 'prof', '한바다')[0].cs.map(c => c.c), ['a']);
+  assert.throws(() => hear(a, 'prof', '서가온'), /내 차례/); hear(a, 'prof', '한바다'); assert.deepEqual(['한바다', '윤슬빛'].map(n), [0, 1]);
   act(a, 'prof', '윤슬빛', 'ok', 'b'); assert.equal(n('윤슬빛'), 0);
 });
 test('보완해서 다시 내면 승인 요청을 또 알리고, 내용이 바뀌어도 마찬가지다', () => {
-  const { asks, hear } = RULES, a = make({}), n = () => asks([a], '한바다').length;
-  for (const o of [{}, { why: '검사' }, { from: next(3), to: next(3) }]) { hear(a, '한바다'); assert.equal(n(), 0); act(a, 'prof', '한바다', 'hold', a.cs.find(c => C[c.c].p === '한바다').c, '확인서가 흐립니다'); assert.equal(n(), 0); submit({ ...draft(o), edit: 1 }, [a], 'h'); assert.equal(n(), 1); }
+  const { asks, hear } = RULES, a = make({}), n = () => asks([a], 'prof', '한바다').length;
+  for (const o of [{}, { why: '검사' }, { from: next(3), to: next(3) }]) { hear(a, 'prof', '한바다'); assert.equal(n(), 0); act(a, 'prof', '한바다', 'hold', a.cs.find(c => C[c.c].p === '한바다').c, '확인서가 흐립니다'); assert.equal(n(), 0); submit({ ...draft(o), edit: 1 }, [a], 'h'); assert.equal(n(), 1); }
 });
-test('조기취업 결석은 학사관리팀이 확인한 뒤 교수에게 알린다', () => { const a = make({ type: '결석', r: '8' }); assert.equal(RULES.asks([a], '한바다').length, 0); act(a, 'acad', '', 'ok'); assert.equal(RULES.asks([a], '한바다').length, 1); });
+test('조기취업 결석은 학사관리팀이 확인한 뒤 교수에게 알린다', () => { const a = make({ type: '결석', r: '8' }); const n = (r, p) => RULES.asks([a], r, p).length; assert.deepEqual([n('acad'), n('prof', '한바다')], [1, 0]); act(a, 'acad', '', 'ok'); assert.deepEqual([n('acad'), n('prof', '한바다')], [0, 1]); });
+test('앞 단계가 승인하면 다음 승인자에게만 알린다', () => {
+  const a = make({}), who = { 학과: ['office', '', 'eng'], 학부장: ['chair', '', 'eng'], 직원: ['dean', '', 'eng', 'staff'], 학장: ['dean', '', 'eng', 'top'] };
+  const on = () => Object.keys(who).filter(k => RULES.asks([a], ...who[k]).length).join(), ok = (k, how = 'ok') => { const [r, p, u, s] = who[k]; act(a, r, p, how, '', '', u, s); };
+  act(a, 'prof', '한바다', 'ok', 'a'); assert.equal(on(), ''); act(a, 'prof', '윤슬빛', 'ok', 'b'); assert.equal(on(), '학과'); assert.equal(RULES.asks([a], 'office', '', 'biz').length, 0);
+  ok('학과'); assert.equal(on(), '학부장'); assert.equal(RULES.asks([a], ...who.학부장)[0].l.w, '학과사무실'); ok('학부장'); assert.equal(on(), '직원');
+  ok('직원'); assert.equal(on(), ''); ok('직원'); ok('직원'); assert.equal(on(), '학장'); ok('학장'); assert.equal(on(), ''); assert.equal(state(a), '승인 완료');
+});
+test('중간 단계가 보완을 요청하면 학생이 다시 낸 뒤 그 단계에 또 알린다', () => {
+  const a = make({}), n = () => RULES.asks([a], 'chair', '', 'eng').length; act(a, 'prof', '한바다', 'ok', 'a'); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'office', '', 'ok', '', '', 'eng');
+  RULES.hear(a, 'chair', '', 'eng'); assert.equal(n(), 0); act(a, 'chair', '', 'hold', '', '확인서가 흐립니다', 'eng'); assert.equal(n(), 0); submit({ ...draft({}), edit: 1 }, [a], 'h'); assert.equal(n(), 1);
+});
 test('예시 신고는 사람과 과목이 맞다', () => { for (const a of seed().apps) { assert.ok(a.cs.every(c => C[c.c] && ST[a.who].cl.includes(c.c))); assert.ok(a.cs.every(c => RULES.slots(c.c, a.from, a.to).length)); } });
