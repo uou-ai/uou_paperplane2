@@ -38,6 +38,8 @@ const isLate=a=>timing(a)?.k==='late';
 // 처음 상태. 신고는 하나도 없다. draft는 신고서의 첫 입력값이다.
 const seed=()=>({next:101,draft:{type:'결시',r:'5',from:nextMon(),to:nextMon(),why:'입원 예정',late:'',doc:'입원확인서(예시).pdf',off:[]},apps:[]});
 const slots=(id,f,t)=>{const o=[];if(!f||!t||f>t)return o;const n=Math.min(gap(f,t),6);for(const w of C[id].w)for(let i=0;i<=n;i++){const d=dt(f);d.setDate(d.getDate()+i);if(d.getDay()===w[0]){o.push(w);break}}return o};
+// 이 과목 수업이 있는 가장 가까운 날(내일부터). 신고서에서 과목을 눌러 날짜를 맞출 때 쓴다.
+const nextOn=id=>{const d=dt(today());do d.setDate(d.getDate()+1);while(!C[id].w.some(w=>w[0]===d.getDay()));return iso(d)},days=id=>[...new Set(C[id].w.map(w=>DW[w[0]]))].join('·');
 const now=a=>a.dead||a.st>=path(a).length?null:path(a)[a.st];
 const state=a=>a.dead?'반려':a.hold?'보완 요청':now(a)?RO[now(a)]+(now(a)==='dean'?' '+SG[a.sg]:'')+' 차례':'승인 완료';
 
@@ -101,4 +103,4 @@ function hear(a,r,prof,unit,sign){const k=a&&r==='prof'&&follow(a).some(c=>C[c.c
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();
+return{P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,nextOn,days,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();

@@ -17,6 +17,14 @@ export const load = () => read();
 export function change(fn) { const d = structuredClone(read()), r = fn(d); if (!write(d)) throw new Error('이 브라우저에 저장할 수 없습니다. 비공개 창이면 일반 창에서 열어 주세요'); return r; }
 export const reset = () => write(first());
 export const watch = fn => addEventListener('storage', e => { if (e.key === KEY || e.key === null) fn(); });
+// 예전 화면이 열린 탭에서 저장하면 이 화면에는 나오지 않는다. 그때 알려 준다.
+export const stale = fn => addEventListener('storage', e => { if (e.key === 'uou-paperplane2-v1' && e.newValue) fn(); });
+// GitHub에 새 판이 올라왔는지 본다. 탭으로 돌아올 때와 3분마다 확인한다.
+export function fresh(fn) {
+  if (local) return; let tag = null, done = false;
+  const look = async () => { if (done || document.hidden) return; try { const r = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }), t = r.ok && r.headers.get('last-modified'); if (!t) return; if (tag && t !== tag) { done = true; fn(); } else tag = t; } catch { } };
+  look(); setInterval(look, 180000); document.addEventListener('visibilitychange', look);
+}
 
 // 로그인은 탭마다 따로 둔다. 탭 두 개로 학생과 교수를 함께 띄울 수 있다.
 export const session = { get: () => { try { return sessionStorage.getItem(KEY + '-me'); } catch { return null; } }, set: v => { try { v ? sessionStorage.setItem(KEY + '-me', v) : sessionStorage.removeItem(KEY + '-me'); } catch { } } };

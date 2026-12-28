@@ -1,4 +1,4 @@
-import { $, E, PLANE, say } from './ui.js';
+import { $, E, PLANE, say, pop } from './ui.js';
 import * as store from './store.js';
 import { PEOPLE, TEAMS, byId } from './people.js';
 import * as absence from './absence.js';
@@ -50,5 +50,7 @@ document.addEventListener('click', e => { const b = e.target.closest('button,a')
 const ctx = { get me() { return me; }, get data() { return data; }, get tab() { return route().t; }, draw, go, say };
 absence.init(ctx); career.init(ctx); admin.init(ctx);
 addEventListener('hashchange', () => { draw(); scrollTo(0, 0); }); store.watch(() => { if (!me) return; const was = news; draw(); if (news > was) say(absence.news(me)[1]); });
+store.stale(() => pop('예전 화면이 열린 탭이 있습니다', ['그 탭에서 낸 신고는 이 화면에 나오지 않습니다.', '그 탭을 새로고침한 뒤 다시 신고해 주세요.']));
+store.fresh(() => { const b = document.createElement('div'); b.id = 'fresh'; b.setAttribute('role', 'status'); b.innerHTML = '<span>새 화면이 올라왔습니다. 새로고침해야 신고와 승인이 이어집니다.</span><button type="button">새로고침</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.prepend(b); });
 addEventListener('beforeunload', e => { if (career.dirty?.()) e.preventDefault(); });
 draw(); store.open().then(d => { data = d; }, e => { fail = '취업 자료를 불러오지 못했습니다. ' + e.message; }).then(() => me && draw());

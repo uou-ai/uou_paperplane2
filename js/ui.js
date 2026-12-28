@@ -4,6 +4,12 @@ export const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCode
 export const N = n => Number(n).toLocaleString('ko-KR');
 export const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 let tm; export const say = t => { const m = $('#msg'); m.textContent = t; m.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => m.classList.remove('on'), 3200); };
+// 가운데에 뜨는 알림창. 신고와 승인처럼 꼭 알아야 할 결과에 쓴다. 「확인」이나 Enter, Esc로 닫는다.
+export function pop(title, lines = []) {
+  $('#pop')?.remove(); const d = document.createElement('dialog'); d.id = 'pop'; d.setAttribute('aria-labelledby', 'popt');
+  d.innerHTML = `<form method="dialog"><h2 id="popt">${E(title)}</h2>${lines.filter(Boolean).map(t => `<p>${E(t)}</p>`).join('')}<button class="go" autofocus>확인</button></form>`;
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+}
 export const PLANE = '<svg class="plane" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 15 30 3 21 29 14 19z" fill="currentColor"/><path d="M14 19 30 3 12 17v9z" fill="currentColor" opacity=".55"/></svg>';
 
 const table = (cap, head, rows) => `<details class="tbl"><summary>표로 보기</summary><table class="t"><caption>${E(cap)}</caption><thead><tr>${head.map(h => `<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ''}>${E(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;

@@ -1,5 +1,5 @@
 // 결시신고. 학생은 신고와 진행 상황, 교직원은 자기 차례의 신고, 관리자는 모든 단계를 본다.
-import { $, E, say } from './ui.js';
+import { $, E, say, pop } from './ui.js';
 import * as store from './store.js';
 import { can, chain } from './people.js';
 const { P, R, C, U, ST, DW, PR, RO, SG, dt, today, gap, md, path, timing, isLate, seed, slots, now, state, follow, LATE } = globalThis.RULES, RL = globalThis.RULES;
@@ -62,7 +62,7 @@ function form(me) {
 <div class="note"><b>제35조 안내</b><br>${E(r.tip)}${r.must && (d.type === '결석' || r.ex) ? '<br>요건에 맞으면 반드시 승인되는 사유입니다.' : ''}</div>
 ${mon ? `<div class="note no" role="alert"><b>${dt(mon.from).getMonth() + 1}월에는 생리 결석을 더 신청할 수 없습니다</b><br>생리 결석은 한 달에 1일까지입니다(학사운영 규정 제35조 제1항 제3호).<br>이미 낸 신고: ${mon.id}번, ${md(mon.from)}, ${state(mon)}<br>다른 달의 날짜나 다른 사유를 골라 주세요.</div>` : ''}
 <div class="duo"><label class="f">시작하는 날<input type="date" id="ff" data-d="from" value="${E(d.from)}"></label><label class="f">끝나는 날<input type="date" id="ft" data-d="to" value="${E(d.to)}"></label></div>
-<fieldset><legend>${d.type === '결시' ? '시험을 못 보는 과목' : '빠지는 과목'}</legend>${av.map(c => `<label class="pick"><input type="checkbox" id="c${c}" data-c="${c}" ${d.off.includes(c) ? '' : 'checked'}><span>${E(C[c].n)}<small>${C[c].p} 교수, ${slots(c, d.from, d.to).map(w => DW[w[0]] + ' ' + w[1]).join(', ')}</small></span></label>`).join('') || '<p class="empty">이 기간에는 수업이 없습니다. 날짜를 바꿔 주세요.</p>'}</fieldset>
+<fieldset><legend>${d.type === '결시' ? '시험을 못 보는 과목' : '빠지는 과목'}</legend>${av.map(c => `<label class="pick"><input type="checkbox" id="c${c}" data-c="${c}" ${d.off.includes(c) ? '' : 'checked'}><span>${E(C[c].n)}<small>${C[c].p} 교수, ${slots(c, d.from, d.to).map(w => DW[w[0]] + ' ' + w[1]).join(', ')}</small></span></label>`).join('') || '<p class="empty">이 기간에는 수업이 없습니다. 아래에서 과목을 누르거나 날짜를 바꿔 주세요.</p>'}${(l => l.length ? `<p class="s">이 날짜에 수업이 없어 <b>신고에 들어가지 않는 과목</b>입니다. 누르면 그 과목 날짜로 바뀝니다.</p>${l.map(c => `<button type="button" class="away" data-day="${c}"><span>${E(C[c].n)}<small>${C[c].p} 교수, ${RL.days(c)}요일 수업</small></span><b>${md(RL.nextOn(c))}로 바꾸기</b></button>`).join('')}` : '')(ST[me.who].cl.filter(c => !av.includes(c)))}</fieldset>
 ${d.type !== '결시' ? '' : `<div class="note ${tm?.k === 'late' ? 'warn' : ''}"><b>${tm?.k === 'late' ? '사후 신고입니다' : tm?.k === 'day' ? '시험 당일 신고입니다' : '시험 시작 전에 신고하세요'}</b><br>결시는 시험이 시작되기 전에 신고해야 합니다(학칙 제33조 제3항).${tm?.k === 'late' ? `<br>이미 시험일이 지난 과목: ${E(tm.m)}${P.결시사후신고 ? '<br>늦은 이유를 적어 내면 승인하는 분이 보고 판단합니다.' : ''}` : tm?.k === 'day' ? `<br>오늘 시험인 과목: ${E(tm.m)}` : ''}</div>`}
 ${tm?.k === 'late' && P.결시사후신고 ? `<label class="f">시험 전에 신고하지 못한 이유<input id="fl" data-d="late" maxlength="60" value="${E(d.late)}"></label>` : ''}
 <label class="f">자세한 사유(선택)<input id="fw" data-d="why" maxlength="60" value="${E(d.why)}"></label>
@@ -106,21 +106,25 @@ export function view(me, t) {
   if (t === 'new') b = form(me);
   else if (t === 'ledger') b = ledger(me);
   else { const l = me.role === 'stu' ? [...all].reverse() : [...todo, ...rest]; if (!l.some(a => a.id === S.sel)) S.sel = l[0]?.id; const a = l.find(a => a.id === S.sel);
-    b = me.role === 'stu' ? (l.length ? cards(l) : '<p class="empty">아직 낸 신고가 없습니다. 「신고하기」에서 시작하세요.</p>') : me.role === 'admin' ? board(all, me) : `<h3>내 차례 ${todo.length}건</h3>${todo.length ? cards(todo) : '<p class="empty">기다리는 신고가 없습니다.</p>'}${rest.length ? `<details ${rest.includes(a) ? 'open' : ''}><summary>다른 신고 ${rest.length}건</summary>${cards(rest)}</details>` : ''}`;
+    b = me.role === 'stu' ? (l.length ? cards(l) : '<p class="empty">아직 낸 신고가 없습니다. 「신고하기」에서 시작하세요.</p>') : me.role === 'admin' ? board(all, me) : `<h3>내 차례 ${todo.length}건</h3>${todo.length ? cards(todo) : `<div class="note"><b>기다리는 신고가 없습니다</b><br>학생이 냈는데 안 보이면 두 가지를 확인해 주세요.<br>1. ${me.role === 'prof' ? `신고한 날짜에 내 수업이 있는지: ${Object.keys(C).filter(c => C[c].p === me.prof).map(c => `${E(C[c].n)} ${RL.days(c)}요일`).join(', ')}` : '학생의 신고 화면 「처리하는 사람」에서 지금 누구 차례인지'}<br>2. 학생이 신고한 곳과 같은 컴퓨터, 같은 브라우저, 같은 주소인지: ${E(location.host)}</div>`}${rest.length ? `<details ${rest.includes(a) ? 'open' : ''}><summary>다른 신고 ${rest.length}건</summary>${cards(rest)}</details>` : ''}`;
     if (a) b += detail(a, me); b += laws(); }
   return `<div class="page"><header class="top"><h1>결석·결시 신고</h1><nav class="tabs" aria-label="결시신고 화면">${tabs.map(([k, n]) => `<a href="#absence/${k}" ${k === t ? 'aria-current="page"' : ''}>${n}${k === 'todo' && todo.length ? ` ${todo.length}` : ''}</a>`).join('')}</nav></header>${b}</div>`;
 }
-const attempt = (fn, ok) => { try { const r = store.change(fn); ctx.draw(); say(ok || r); return true; } catch (e) { say(e.message); return false; } };
+// 처리한 뒤 결과를 알림창으로 보여 준다. fn은 [제목, 줄, 줄…]을 돌려준다.
+const DONE = { acad: '확인되었습니다', prof: '승인되었습니다', office: '접수되었습니다', chair: '확인되었습니다', dean: '결재되었습니다' };
+const about = a => `${a.id}번, ${ST[a.who].n} 학생의 ${a.type} 신고 (${span(a)})`;
+const attempt = fn => { try { const [t, ...l] = store.change(fn); ctx.draw(); pop(t, l); return true; } catch (e) { say(e.message); return false; } };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), me = ctx?.me; if (!b || !me) return; const d = b.dataset;
   if (d.sel) { S.sel = +d.sel; S.why = ''; ctx.draw(); }
   else if (d.notice) { const id = +d.notice, stu = me.role === 'stu'; try { store.change(s => { const a = s.apps.find(a => a.id === id); stu ? RL.seen(a, me.who) : RL.hear(a, me.role, me.prof, unit(me), me.sign); }); } catch (x) { say(x.message); } S.sel = id; S.why = ''; ctx.go('absence', stu ? 'list' : 'todo'); }
   else if (d.act) { const y = ($('#why')?.value || '').trim(); if ((d.act === 'hold' || d.act === 'no') && !y) { say('사유를 적어 주세요'); $('#why')?.focus(); return; }
-    if (attempt(s => { const a = s.apps.find(x => x.id === S.sel); if (!a) throw new Error('신고를 찾을 수 없습니다'); const ad = me.role === 'admin', r = ad ? now(a) : me.role, n = a.log.length, m = RL.act(a, r, ad && r === 'prof' ? C[d.cid].p : me.prof, d.act, d.cid, y, unit(me), me.sign); if (ad) for (const l of a.log.slice(n)) l.by = '관리자'; const t = turn(a); return t ? `${m}. 지금 차례: ${t}` : m; })) S.why = ''; }
-  else if (d.mk) { const c = d.mk, k = $('#mk' + c).value, day = $('#md' + c).value, m = $('#mm' + c).value; attempt(s => { const a = s.apps.find(x => x.id === S.sel), n = a.log.length; RL.mark(a, me.role === 'admin' ? C[c].p : me.prof, c, k, day, m); if (me.role === 'admin') a.log[n].by = '관리자'; }, '학생 화면에 표시했습니다'); }
+    if (attempt(s => { const a = s.apps.find(x => x.id === S.sel); if (!a) throw new Error('신고를 찾을 수 없습니다'); const ad = me.role === 'admin', r = ad ? now(a) : me.role, n = a.log.length, m = RL.act(a, r, ad && r === 'prof' ? C[d.cid].p : me.prof, d.act, d.cid, y, unit(me), me.sign); if (ad) for (const l of a.log.slice(n)) l.by = '관리자'; const t = turn(a); return [d.act === 'hold' ? '보완을 요청했습니다' : d.act === 'no' ? '반려되었습니다' : now(a) ? DONE[r] : '최종 승인되었습니다', about(a), r === 'dean' && now(a) ? m : r === 'prof' ? C[d.cid].n : '', t ? `지금 차례: ${t}` : a.hold ? '학생이 고쳐서 다시 내면 알려 드립니다.' : '학생에게 알렸습니다.']; })) S.why = ''; }
+  else if (d.mk) { const c = d.mk, k = $('#mk' + c).value, day = $('#md' + c).value, m = $('#mm' + c).value; attempt(s => { const a = s.apps.find(x => x.id === S.sel), n = a.log.length; RL.mark(a, me.role === 'admin' ? C[c].p : me.prof, c, k, day, m); if (me.role === 'admin') a.log[n].by = '관리자'; return ['학생에게 알렸습니다', about(a), `${C[c].n} ${k}${day ? ' ' + md(day) : ''}`]; }); }
+  else if (d.day) { const f = S.draft; f.from = f.to = RL.nextOn(d.day); f.off = f.off.filter(c => c !== d.day); ctx.draw(); $('#ff')?.focus({ preventScroll: true }); }
   else if (d.edit) { const a = store.load().apps.find(x => x.id === +d.edit); S.draft = { edit: a.id, type: a.type, r: a.r, from: a.from, to: a.to, why: a.why, late: a.late || '', doc: a.doc, off: ST[a.who].cl.filter(c => slots(c, a.from, a.to).length && !a.cs.some(x => x.c === c)) }; ctx.go('absence', 'new'); }
   else if (b.id === 'cancel') { S.draft = blank(me.who); ctx.go('absence', 'list'); }
-  else if (b.id === 'send') { let id; try { store.change(s => { const a = RL.submit(S.draft, s.apps, me.who); if (!S.draft.edit) { a.id = s.next++; s.apps.push(a); } id = a.id; }); } catch (x) { return say(x.message); } S.sel = id; S.draft = { ...blank(''), why: '', doc: '' }; ctx.go('absence', 'list'); say(`신고서를 냈습니다. ${turn(store.load().apps.find(a => a.id === id))}에게 알렸습니다`); }
+  else if (b.id === 'send') { let id; try { store.change(s => { const a = RL.submit(S.draft, s.apps, me.who); if (!S.draft.edit) { a.id = s.next++; s.apps.push(a); } id = a.id; }); } catch (x) { return say(x.message); } const again = S.draft.edit, a = store.load().apps.find(a => a.id === id); S.sel = id; S.draft = { ...blank(''), why: '', doc: '' }; ctx.go('absence', 'list'); pop(again ? '다시 신청되었습니다' : '신청되었습니다', [about(a), '과목: ' + a.cs.map(c => C[c.c].n).join(', '), `지금 차례: ${turn(a)}`]); }
   else if (b.id === 'copy') { const t = [LH, ...led(me)].map(r => r.map(x => /^[=+\-@]/.test(x) ? "'" + x : x).join('\t')).join('\n'); Promise.resolve().then(() => navigator.clipboard.writeText(t)).then(() => say('복사했습니다. 엑셀에 붙여 넣으세요'), () => say('이 브라우저에서는 복사할 수 없습니다')); }
 });
 document.addEventListener('change', e => { const x = e.target, d = S.draft; if (!ctx?.me) return;

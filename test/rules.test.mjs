@@ -104,3 +104,6 @@ test('학생은 보완 요청, 최종 승인, 시험 안내를 알림으로 받�
   RULES.hear(a, 'prof', '윤슬빛'); assert.equal(RULES.marks([a], '윤슬빛').length, 0); assert.equal(follow(a).length, 1);
 });
 test('반려되면 그 뒤 단계는 진행하지 않는 것으로 보인다', () => { const a = make({}); act(a, 'prof', '한바다', 'ok', 'a'); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'office', '', 'ok', '', '', 'me'); act(a, 'chair', '', 'no', '', '사유', 'me'); assert.deepEqual(chain(a).map(v => v.s), ['done', 'done', 'done', 'no', 'stop', 'stop']); });
+test('모든 과목은 누르면 그 과목 수업이 있는 날로 맞춰지고, 신고하면 담당교수에게 간다', () => {
+  for (const [who, s] of Object.entries(ST)) for (const c of s.cl) { const day = RULES.nextOn(c); assert.ok(day > today()); const a = make({ from: day, to: day }, who); assert.ok(a.cs.some(x => x.c === c)); assert.equal(RULES.asks([a], 'prof', C[c].p).length, 1, C[c].p); }
+});
