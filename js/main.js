@@ -5,7 +5,7 @@ import * as absence from './absence.js';
 import * as career from './career.js';
 import * as admin from './admin.js';
 const { U } = globalThis.RULES;
-const MENU = { absence: ['결시신고', absence], career: ['취업길라잡이', career], admin: ['관리', admin] };
+const MENU = { absence: ['결석결시신고', absence], career: ['취업길라잡이', career], admin: ['관리', admin] };
 let me = byId(store.session.get()), side = 'stu', data = null, fail = '', news = 0;
 
 const route = () => { const [m, t] = location.hash.slice(1).split('/'); return { m: MENU[m] && (m !== 'admin' || me?.role === 'admin') ? m : 'absence', t: t || '' }; };

@@ -28,12 +28,15 @@ const EN=['a','b','c','d','e'],ST={h:{n:'김하늘',no:'20990001',y:3,u:'me',m:'
 e:{n:'오하람',no:'20990006',y:3,u:'ee',m:'전기전자공학',cl:['o','q','r']},c:{n:'서나래',no:'20990007',y:3,u:'cs',m:'컴퓨터공학',cl:['t','u','v']},g:{n:'강다온',no:'20990008',y:3,u:'ch',m:'화학공학',cl:['w','x','z']}},DW='일월화수목금토',PR=[...new Set(Object.values(C).map(c=>c.p))];
 const RO={stu:'학생',acad:'학사관리팀',prof:'담당교수',office:'학과사무실',chair:'학부(과)장',dean:'단과대학'},SG=['담당','팀(실)장','부학장','학장'];
 const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>iso(new Date()),gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),md=s=>{const d=dt(s);return`${d.getMonth()+1}. ${d.getDate()}.`};
-const path=a=>[...(a.type==='결석'&&a.r==='8'?['acad']:[]),'prof','office','chair','dean'];
+// 신고 종류. '결석+결시'는 두 규칙을 모두 따른다. skips: 결석이 들어 있음, sits: 결시가 들어 있음
+const BOTH='결석+결시',TYPES=['결석','결시',BOTH],skips=a=>a.type!=='결시',sits=a=>a.type!=='결석';
+const path=a=>[...(skips(a)&&a.r==='8'?['acad']:[]),'prof','office','chair','dean'];
 const L=(t,w,x,y)=>({t,w,x,y});
 const nextMon=()=>{const d=dt(today());d.setDate(d.getDate()+((8-d.getDay())%7||7));return iso(d)};
 // 과목별 첫 시험일과 신고일을 비교한다. 시험 시각은 모르므로 당일 신고는 승인자가 확인한다.
-const exam=(id,f,t)=>{for(let i=0,n=Math.min(gap(f,t),6);i<=n;i++){const d=dt(f);d.setDate(d.getDate()+i);if(C[id].w.some(w=>w[0]===d.getDay()))return iso(d)}};
-const timing=a=>{if(a.type!=='결시'||!a.from||!a.to||a.from>a.to)return null;const x=a.cs.map(c=>({c:c.c,d:exam(c.c,a.from,a.to)})).filter(v=>v.d),late=x.filter(v=>v.d<a.at),day=x.filter(v=>v.d===a.at),nm=l=>l.map(v=>`${C[v.c].n} ${md(v.d)}`).join(', ');return late.length?{k:'late',t:'사후 신고',m:nm(late)}:day.length?{k:'day',t:'시험 당일 신고',m:nm(day)}:x.length?{k:'pre',t:'시험 전에 신고',m:''}:null};
+// 결석+결시는 기간 중 어느 날이 시험인지 모르므로 마지막 수업일을 시험일로 본다(last).
+const exam=(id,f,t,last)=>{for(let i=0,n=Math.min(gap(f,t),6);i<=n;i++){const d=dt(last?t:f);d.setDate(d.getDate()+(last?-i:i));if(C[id].w.some(w=>w[0]===d.getDay()))return iso(d)}};
+const timing=a=>{if(!sits(a)||!a.from||!a.to||a.from>a.to)return null;const x=a.cs.map(c=>({c:c.c,d:exam(c.c,a.from,a.to,a.type===BOTH)})).filter(v=>v.d),late=x.filter(v=>v.d<a.at),day=x.filter(v=>v.d===a.at),nm=l=>l.map(v=>`${C[v.c].n} ${md(v.d)}`).join(', ');return late.length?{k:'late',t:'사후 신고',m:nm(late)}:day.length?{k:'day',t:'시험 당일 신고',m:nm(day)}:x.length?{k:'pre',t:'시험 전에 신고',m:''}:null};
 const isLate=a=>timing(a)?.k==='late';
 // 처음 상태. 신고는 하나도 없다. draft는 신고서의 첫 입력값이다.
 const seed=()=>({next:101,draft:{type:'결시',r:'5',from:nextMon(),to:nextMon(),why:'입원 예정',late:'',doc:'입원확인서(예시).pdf',off:[]},apps:[]});
@@ -47,7 +50,7 @@ const state=a=>a.dead?'반려':a.hold?'보완 요청':now(a)?RO[now(a)]+(now(a)=
 // 단과대학 결재는 sign으로 나눈다. staff: 부학장까지, top: 학장만, 비우면 모두(관리자).
 const under=(who,r,unit)=>!unit||(r==='dean'?U[ST[who].u].col:ST[who].u)===unit;
 const mine=(a,r,prof,unit,sign)=>!a.hold&&now(a)===r&&(r!=='dean'||!sign||(sign==='top')===(a.sg===SG.length-1))&&(r==='prof'?a.cs.some(c=>c.s==='wait'&&C[c.c].p===prof):r==='acad'||under(a.who,r,unit));
-const follow=a=>!now(a)&&!a.dead&&a.type==='결시'?a.cs.filter(c=>c.s==='ok'&&!c.mk):[];
+const follow=a=>!now(a)&&!a.dead&&sits(a)?a.cs.filter(c=>c.s==='ok'&&!c.mk):[];
 const LATE='시험 전에 신고하지 못한 이유를 적어 주세요.',filed=(d,apps)=>apps.find(a=>a.id===d.edit)?.at||today();
 // 생리 결석은 월 1일(제35조 제1항 제3호). 같은 달에 이미 낸 신고를 찾는다. 반려된 신고와 지금 고치는 신고는 세지 않는다.
 const monthly=(d,apps,who)=>d.type==='결석'&&d.r==='3'&&d.from?apps.find(a=>a.who===who&&a.r==='3'&&!a.dead&&a.id!==d.edit&&a.from.slice(0,7)===d.from.slice(0,7)):undefined;
@@ -57,8 +60,8 @@ if(r.max&&n>r.max)e.push(`이 사유는 한 번에 ${r.max}일까지 신고할 �
 if(d.r==='3'){const p=apps.filter(a=>a.who===who&&a.r==='3'&&!a.dead&&a.id!==d.edit);const m=monthly(d,apps,who);if(m)e.push(`${dt(m.from).getMonth()+1}월에 이미 생리 결석을 신고했습니다(${m.id}번, ${md(m.from)}). 월 1일까지만 신청할 수 있습니다.`);if(p.length>=4)e.push('이번 학기 4일을 모두 썼습니다.')}
 if(P.신고기한!=null&&gap(d.to,today())>P.신고기한)e.push(`마지막 날부터 ${P.신고기한}일 안에 신고해야 합니다.`);
 if(!cs.length)e.push('신고할 과목이 없습니다. 기간이나 과목 선택을 확인해 주세요.');
-const dup=apps.find(a=>a.who===who&&!a.dead&&a.id!==d.edit&&a.type===d.type&&a.from<=d.to&&a.to>=d.from&&a.cs.some(c=>c.s!=='no'&&cs.includes(c.c)));if(dup)e.push(`같은 기간과 과목의 신고(${dup.id}번)가 이미 있습니다.`)}
-if(d.type==='결시'&&!r.ex)e.push(`${r.short} 사유로는 결시 신고를 할 수 없습니다(제35조 제2항).`);
+const dup=apps.find(a=>a.who===who&&!a.dead&&a.id!==d.edit&&(a.type===d.type||a.type===BOTH||d.type===BOTH)&&a.from<=d.to&&a.to>=d.from&&a.cs.some(c=>c.s!=='no'&&cs.includes(c.c)));if(dup)e.push(`같은 기간과 과목의 신고(${dup.id}번)가 이미 있습니다.`)}
+if(sits(d)&&!r.ex)e.push(`${r.short} 사유로는 결시 신고를 할 수 없습니다(제35조 제2항).`);
 if(r.doc&&!d.doc)e.push('증빙서류를 붙여 주세요.');const tm=timing({...d,at:filed(d,apps),cs:cs.map(c=>({c}))});if(tm?.k==='late'){if(!P.결시사후신고)e.push('결시는 시험 시작 전에 신고해야 합니다(학칙 제33조 제3항).');else if(!d.late?.trim())e.push(LATE)}return{e,cs,tm}}
 const asApp=(d,apps,who)=>({id:'새 신고',who,type:d.type,r:d.r,from:d.from,to:d.to,why:d.why,late:d.late||'',doc:d.doc,at:filed(d,apps),st:0,sg:0,log:[],cs:check(d,apps,who).cs.map(c=>({c,s:'wait'}))});
 // 신고를 내거나 보완해서 다시 낸다. 새 신고면 번호를 붙이지 않고 돌려준다.
@@ -103,4 +106,4 @@ function hear(a,r,prof,unit,sign){const k=a&&r==='prof'&&follow(a).some(c=>C[c.c
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,nextOn,days,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();
+return{BOTH,TYPES,skips,sits,P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,nextOn,days,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();

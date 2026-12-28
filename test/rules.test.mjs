@@ -74,6 +74,19 @@ test('중간 단계가 보완을 요청하면 학생이 다시 낸 뒤 그 단�
   const a = make({}), n = () => RULES.asks([a], 'chair', '', 'me').length; act(a, 'prof', '한바다', 'ok', 'a'); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'office', '', 'ok', '', '', 'me');
   RULES.hear(a, 'chair', '', 'me'); assert.equal(n(), 0); act(a, 'chair', '', 'hold', '', '확인서가 흐립니다', 'me'); assert.equal(n(), 0); submit({ ...draft({}), edit: 1 }, [a], 'h'); assert.equal(n(), 1);
 });
+test('결석+결시는 결석 규칙과 결시 규칙을 모두 따른다', () => {
+  const type = '결석+결시', num = a => Object.assign(a, { id: 1 });
+  assert.equal(now(make({ type, r: '8' })), 'acad'); assert.throws(() => make({ type, r: '3', doc: '' }), /결시 신고를 할 수 없/); assert.throws(() => make({ type, doc: '' }), /증빙/);
+  assert.throws(() => make({ type, from: '2026-12-14', to: '2026-12-14' }), /이유/); assert.equal(RULES.isLate(make({ type, from: '2026-12-14', to: '2026-12-14', late: '입원' })), true);
+  for (const [x, y] of [[type, '결석'], [type, '결시'], ['결석', type], ['결시', type], [type, type]]) assert.throws(() => submit(draft({ type: y }), [make({ type: x })], 'h'), /이미 있습니다/, x + y);
+  assert.doesNotThrow(() => submit(draft({ type: '결시' }), [make({ type: '결석' })], 'h'));
+  const a = num(make({ type })); act(a, 'prof', '한바다', 'ok', 'a'); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'office', '', 'ok', '', '', 'me'); act(a, 'chair', '', 'ok', '', '', 'me'); act(a, 'dean', '', 'all', '', '', 'eng');
+  assert.equal(state(a), '승인 완료'); assert.equal(follow(a).length, 2);
+});
+test('결석+결시는 지난 수업일이 있어도 남은 수업일이 있으면 사후 신고로 보지 않는다', () => {
+  const at = '2026-12-10', a = { type: '결석+결시', from: '2026-12-07', to: '2026-12-14', at, cs: [{ c: 'a' }] };
+  assert.equal(RULES.timing(a).k, 'pre'); assert.equal(RULES.timing({ ...a, type: '결시' }).k, 'late'); assert.equal(RULES.timing({ ...a, to: '2026-12-09' }).k, 'late');
+});
 test('처음에는 신고가 하나도 없다', () => assert.deepEqual(seed().apps, []));
 const { PEOPLE, TEAMS, chain, byId } = await import('../js/people.js');
 test('계정 번호와 이름이 겹치지 않고, 교직원은 모두 로그인 화면에 한 번씩 나온다', () => {
@@ -82,7 +95,7 @@ test('계정 번호와 이름이 겹치지 않고, 교직원은 모두 로그인
 });
 test('모든 학생은 어느 요일에 신고해도 과목이 있고, 있는 계정만으로 알림을 받아 끝까지 승인된다', () => {
   let runs = 0;
-  for (const who of Object.keys(ST)) for (const type of ['결시', '결석']) for (const r of ['5', '8']) for (let wd = 1; wd <= 5; wd++) {
+  for (const who of Object.keys(ST)) for (const type of RULES.TYPES) for (const r of ['5', '8']) for (let wd = 1; wd <= 5; wd++) {
     const a = make({ type, r, from: next(wd), to: next(wd) }, who); let guard = 0; assert.ok(a.cs.length, who + wd);
     while (now(a)) {
       assert.ok(++guard < 20); const turn = chain(a).filter(v => v.s === 'now'); assert.ok(turn.length, `${who} ${state(a)}`);
@@ -93,7 +106,7 @@ test('모든 학생은 어느 요일에 신고해도 과목이 있고, 있는 �
     assert.equal(state(a), '승인 완료'); assert.ok(chain(a).every(v => v.s === 'done')); assert.ok(RULES.told([a], who).some(v => v.l.x === '학장 결재'));
     for (const c of follow(a)) { const p = C[c.c].p; assert.equal(RULES.marks([a], p).length, 1); } runs++;
   }
-  assert.equal(runs, Object.keys(ST).length * 20);
+  assert.equal(runs, Object.keys(ST).length * 30);
 });
 test('학생은 보완 요청, 최종 승인, 시험 안내를 알림으로 받고 확인하면 사라진다', () => {
   const a = make({}), told = () => RULES.told([a], 'h').map(v => v.l.x), see = () => RULES.seen(a, 'h');
