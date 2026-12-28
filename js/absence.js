@@ -17,7 +17,10 @@ const isMine = (a, me) => me.role === 'admin' ? !a.hold && !!now(a) : RL.mine(a,
 const toMark = (a, me) => follow(a).filter(c => me.role === 'admin' || me.role === 'prof' && C[c.c].p === me.prof);
 // 볼 수 있는 신고: 학생은 자기 것, 교수는 담당 과목, 학사관리팀은 조기취업, 그 밖의 직원은 자기 학부 소속 학생
 const sees = (a, me) => me.role === 'admin' || (me.role === 'stu' ? a.who === me.who : me.role === 'prof' ? a.cs.some(c => C[c.c].p === me.prof) : me.role === 'acad' ? path(a).includes('acad') : ST[a.who].u === me.unit);
-export const count = me => { const l = store.load().apps; return me.role === 'stu' ? l.filter(a => a.who === me.who && a.hold).length : l.filter(a => isMine(a, me) || toMark(a, me).length).length; };
+export const count = me => { const l = store.load().apps; return me.role === 'stu' ? l.filter(a => a.who === me.who && (a.hold || RL.unread([a], me.who).length)).length : l.filter(a => isMine(a, me) || toMark(a, me).length).length; };
+// 학생이 아직 확인하지 않은 반려. 어느 메뉴에 있든 화면 맨 위에 보여 준다.
+export const unread = me => me.role === 'stu' ? RL.unread(store.load().apps, me.who) : [];
+export const banner = me => unread(me).map(({ a, l }) => `<section class="notice" aria-label="반려 알림"><div><b>${a.id}번 ${a.type} 신고: ${E(l.x)}되었습니다</b><p>${E(l.w)}, ${md(l.t)} · 사유: ${E(l.y)}</p></div><button type="button" data-notice="${a.id}">확인하기</button></section>`).join('');
 
 const chip = a => { const s = state(a); return `<span class="chip ${a.dead ? 'no' : a.hold ? 'hold' : now(a) ? 'run' : 'ok'}">${s}</span>`; };
 const span = a => `${md(a.from)}${a.to !== a.from ? ' ~ ' + md(a.to) : ''}`;
@@ -63,6 +66,7 @@ function detail(a, me) {
   const rule = R[a.r], my = isMine(a, me), tm = timing(a), stu = me.role === 'stu', r = me.role === 'admin' ? now(a) : me.role;
   let h = `<section class="strip"><h2>${E(ST[a.who].n)}, ${a.type} 신고 ${chip(a)}</h2><p>${a.id}번, ${E(rule.n)}${a.why ? ' - ' + E(a.why) : ''}, ${span(a)}, 증빙 ${E(a.doc || '없음')}</p>${track(a)}</section><div class="split"><section class="pane">`;
   if (a.hold) h += `<div class="note warn"><b>${E(a.hold.w)}의 보완 요청</b><br>${E(a.hold.y)}</div>${stu ? `<div class="act"><button type="button" class="go" data-edit="${a.id}">신고 고치기</button></div>` : ''}`;
+  if (stu) { const no = RL.rejects(a); if (no.length) h += `<div class="note no"><b>${a.dead ? '반려된 신고입니다' : '반려된 과목이 있습니다'}</b>${no.map(l => `<br>${E(l.w)}, ${E(l.x)}: ${E(l.y)}`).join('')}<br>${a.dead ? '사유를 확인하고, 필요하면 「신고하기」에서 새로 신고해 주세요.' : '나머지 과목은 그대로 진행됩니다.'}</div>`; }
   if (tm && tm.k !== 'pre') h += `<div class="note warn"><b>${tm.t}</b> (${md(a.at)} 신고)<br>${tm.k === 'late' ? '시험일이 지난 과목' : '신고한 날이 시험일인 과목'}: ${E(tm.m)}${tm.k === 'late' ? `<br>늦은 이유: ${E(a.late || '적지 않음')}` : ''}${stu ? '' : `<br>결시는 시험 시작 전 신고가 원칙입니다(학칙 제33조 제3항). ${tm.k === 'late' ? '늦은 이유를 보고 판단해 주세요.' : '시험 시작 전에 냈는지 확인해 주세요.'}`}</div>`;
   if (stu) h += a.cs.filter(c => a.type === '결시' && c.s === 'ok' && !now(a) && !a.dead).map(c => `<div class="co"><b>${E(C[c.c].n)}</b><p>${c.mk ? `${E(c.mk.k)} ${c.mk.d ? md(c.mk.d) : ''} ${E(c.mk.m)}` : '담당교수가 별도 시험이나 과제를 정하고 있습니다.'}</p></div>`).join('');
   else {
@@ -100,6 +104,7 @@ const attempt = (fn, ok) => { try { const r = store.change(fn); ctx.draw(); say(
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), me = ctx?.me; if (!b || !me) return; const d = b.dataset;
   if (d.sel) { S.sel = +d.sel; S.why = ''; ctx.draw(); }
+  else if (d.notice) { const id = +d.notice; try { store.change(s => RL.seen(s.apps.find(a => a.id === id), me.who)); } catch (x) { say(x.message); } S.sel = id; ctx.go('absence', 'list'); }
   else if (d.act) { const y = ($('#why')?.value || '').trim(); if ((d.act === 'hold' || d.act === 'no') && !y) { say('사유를 적어 주세요'); $('#why')?.focus(); return; }
     if (attempt(s => { const a = s.apps.find(x => x.id === S.sel); if (!a) throw new Error('신고를 찾을 수 없습니다'); const ad = me.role === 'admin', r = ad ? now(a) : me.role, n = a.log.length, m = RL.act(a, r, ad && r === 'prof' ? C[d.cid].p : me.prof, d.act, d.cid, y, unit(me), me.sign); if (ad) for (const l of a.log.slice(n)) l.by = '관리자'; return m; })) S.why = ''; }
   else if (d.mk) { const c = d.mk, k = $('#mk' + c).value, day = $('#md' + c).value, m = $('#mm' + c).value; attempt(s => { const a = s.apps.find(x => x.id === S.sel), n = a.log.length; RL.mark(a, me.role === 'admin' ? C[c].p : me.prof, c, k, day, m); if (me.role === 'admin') a.log[n].by = '관리자'; }, '학생 화면에 표시했습니다'); }
