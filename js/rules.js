@@ -20,7 +20,7 @@ const R={
 const C={a:{n:'열역학(01)',p:'한바다',w:[[1,'2교시'],[1,'3교시']]},b:{n:'유체역학(02)',p:'윤슬빛',w:[[1,'5교시'],[3,'5교시']]},c:{n:'기계요소설계(01)',p:'서가온',w:[[2,'3교시'],[4,'3교시']]},d:{n:'전산기계제도(03)',p:'한바다',w:[[3,'2교시'],[3,'3교시']]},e:{n:'공학윤리(05)',p:'문다솜',w:[[5,'4교시']]},
 f:{n:'마케팅원론(01)',p:'남다온',w:[[1,'3교시'],[3,'3교시']]},g:{n:'재무관리(02)',p:'류가람',w:[[2,'5교시'],[4,'5교시']]},i:{n:'조직행동론(01)',p:'남다온',w:[[5,'2교시']]},j:{n:'지방자치론(01)',p:'류가람',w:[[2,'2교시']]},k:{n:'정책분석평가론(01)',p:'남다온',w:[[4,'4교시']]}};
 const U={eng:'가상공학부',biz:'가상경영공공학부'},EN=['a','b','c','d','e'],ST={h:{n:'김하늘',no:'20990001',y:3,u:'eng',m:'기계공학',cl:EN},m:{n:'이마루',no:'20990002',y:4,u:'eng',m:'기계공학',cl:EN},s:{n:'박새봄',no:'20990003',y:3,u:'eng',m:'기계공학',cl:EN},n:{n:'정노을',no:'20990004',y:2,u:'biz',m:'경영학',cl:['f','g','i']},y:{n:'한여울',no:'20990005',y:3,u:'biz',m:'행정학',cl:['j','k']}},DW='일월화수목금토',PR=[...new Set(Object.values(C).map(c=>c.p))];
-const RO={stu:'학생',acad:'학사관리팀',prof:'담당교수',office:'학과사무실',chair:'학부(과)장',dean:'학장실'},SG=['담당','팀(실)장','부학장','학장'];
+const RO={stu:'학생',acad:'학사관리팀',prof:'담당교수',office:'학과사무실',chair:'학부(과)장',dean:'단과대학'},SG=['담당','팀(실)장','부학장','학장'];
 const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>iso(new Date()),gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),md=s=>{const d=dt(s);return`${d.getMonth()+1}. ${d.getDate()}.`};
 const path=a=>[...(a.type==='결석'&&a.r==='8'?['acad']:[]),'prof','office','chair','dean'];
 const L=(t,w,x,y)=>({t,w,x,y});
@@ -34,14 +34,15 @@ const seed=()=>({role:'stu',view:'new',sel:101,prof:PR[0],lp:'',next:107,draft:{
 {id:102,who:'m',type:'결석',r:'8',from:'2026-11-23',to:'2026-12-18',why:'11월 23일 입사',doc:'재직증명서(예시).pdf',at:'2026-11-23',st:0,sg:0,cs:[{c:'a',s:'wait'},{c:'e',s:'wait'}],log:[L('2026-11-23','학생','신고')]},
 {id:103,who:'s',type:'결시',r:'4',from:'2026-12-15',to:'2026-12-17',why:'가족 장례',late:'장례를 치르느라 시험 전에 신고하지 못했습니다',doc:'사망확인서(예시).pdf',at:'2026-12-18',st:0,sg:0,cs:[{c:'c',s:'wait'},{c:'d',s:'wait'}],log:[L('2026-12-18','학생','사후 신고','장례를 치르느라 시험 전에 신고하지 못했습니다')]},
 {id:104,who:'n',type:'결시',r:'5',from:'2026-12-14',to:'2026-12-14',why:'입원 치료',doc:'입원확인서(예시).pdf',at:'2026-12-11',st:1,sg:0,cs:[{c:'f',s:'ok',t:'2026-12-11'}],log:[L('2026-12-11','학생','신고'),L('2026-12-11','남다온 교수','마케팅원론(01) 승인')]},
-{id:105,who:'y',type:'결석',r:'6',from:'2026-11-17',to:'2026-11-17',why:'지역 행사 지원',doc:'협조 공문(예시).pdf',at:'2026-11-13',st:4,sg:4,cs:[{c:'j',s:'ok',t:'2026-11-13'}],log:[L('2026-11-13','학생','신고'),L('2026-11-13','류가람 교수','지방자치론(01) 승인'),L('2026-11-16','학과사무실','접수'),L('2026-11-16','학부(과)장','확인'),...SG.map(x=>L('2026-11-18','학장실',x+' 결재'))]},
-{id:106,who:'y',type:'결시',r:'1',from:'2026-12-17',to:'2026-12-17',why:'예비군 훈련',doc:'소집통지서(예시).pdf',at:'2026-12-10',st:4,sg:4,cs:[{c:'k',s:'ok',t:'2026-12-10'}],log:[L('2026-12-10','학생','신고'),L('2026-12-10','남다온 교수','정책분석평가론(01) 승인'),L('2026-12-11','학과사무실','접수'),L('2026-12-11','학부(과)장','확인'),...SG.map(x=>L('2026-12-14','학장실',x+' 결재'))]}]});
+{id:105,who:'y',type:'결석',r:'6',from:'2026-11-17',to:'2026-11-17',why:'지역 행사 지원',doc:'협조 공문(예시).pdf',at:'2026-11-13',st:4,sg:4,cs:[{c:'j',s:'ok',t:'2026-11-13'}],log:[L('2026-11-13','학생','신고'),L('2026-11-13','류가람 교수','지방자치론(01) 승인'),L('2026-11-16','학과사무실','접수'),L('2026-11-16','학부(과)장','확인'),...SG.map(x=>L('2026-11-18','단과대학',x+' 결재'))]},
+{id:106,who:'y',type:'결시',r:'1',from:'2026-12-17',to:'2026-12-17',why:'예비군 훈련',doc:'소집통지서(예시).pdf',at:'2026-12-10',st:4,sg:4,cs:[{c:'k',s:'ok',t:'2026-12-10'}],log:[L('2026-12-10','학생','신고'),L('2026-12-10','남다온 교수','정책분석평가론(01) 승인'),L('2026-12-11','학과사무실','접수'),L('2026-12-11','학부(과)장','확인'),...SG.map(x=>L('2026-12-14','단과대학',x+' 결재'))]}]});
 const slots=(id,f,t)=>{const o=[];if(!f||!t||f>t)return o;const n=Math.min(gap(f,t),6);for(const w of C[id].w)for(let i=0;i<=n;i++){const d=dt(f);d.setDate(d.getDate()+i);if(d.getDay()===w[0]){o.push(w);break}}return o};
 const now=a=>a.dead||a.st>=path(a).length?null:path(a)[a.st];
-const state=a=>a.dead?'반려':a.hold?'보완 요청':now(a)?RO[now(a)]+' 차례':'승인 완료';
+const state=a=>a.dead?'반려':a.hold?'보완 요청':now(a)?RO[now(a)]+(now(a)==='dean'?' '+SG[a.sg]:'')+' 차례':'승인 완료';
 
-// 학과사무실·학부(과)장·학장실은 자기 소속 학생의 신고만 처리한다. unit을 비우면 소속을 가리지 않는다(관리자).
-const mine=(a,r,prof,unit)=>!a.hold&&now(a)===r&&(r==='prof'?a.cs.some(c=>c.s==='wait'&&C[c.c].p===prof):r==='acad'||!unit||ST[a.who].u===unit);
+// 학과사무실·학부(과)장·단과대학은 자기 소속 학생의 신고만 처리한다. unit을 비우면 소속을 가리지 않는다(관리자).
+// 단과대학 결재는 sign으로 나눈다. staff: 부학장까지, top: 학장만, 비우면 모두(관리자).
+const mine=(a,r,prof,unit,sign)=>!a.hold&&now(a)===r&&(r!=='dean'||!sign||(sign==='top')===(a.sg===SG.length-1))&&(r==='prof'?a.cs.some(c=>c.s==='wait'&&C[c.c].p===prof):r==='acad'||!unit||ST[a.who].u===unit);
 const follow=a=>!now(a)&&!a.dead&&a.type==='결시'?a.cs.filter(c=>c.s==='ok'&&!c.mk):[];
 const LATE='시험 전에 신고하지 못한 이유를 적어 주세요.',filed=(d,apps)=>apps.find(a=>a.id===d.edit)?.at||today();
 function check(d,apps,who){const e=[],r=R[d.r],cs=ST[who].cl.filter(c=>slots(c,d.from,d.to).length&&!d.off.includes(c));
@@ -61,9 +62,9 @@ const a=apps.find(x=>x.id===d.edit&&x.who===who);if(!a?.hold)throw new Error('�
 const same=['type','r','from','to'].every(k=>a[k]===n[k])&&a.cs.map(c=>c.c).sort().join()===n.cs.map(c=>c.c).sort().join();
 if(same){a.why=n.why;a.late=n.late;a.doc=n.doc}else Object.assign(a,{...n,id:a.id,at:a.at,log:a.log});
 delete a.hold;a.log.push(L(today(),'학생','보완해서 다시 제출',same?'':'신고 내용이 바뀌어 처음부터 승인받습니다'));return a}
-// 승인·보완 요청·반려. k: ok, all(학장실 남은 결재), hold, no
-function act(a,r,prof,k,cid,y,unit){const w=r==='prof'?prof+' 교수':RO[r],t=today(),rule=R[a.r];y=(y||'').trim();
-if(!['ok','all','hold','no'].includes(k)||!mine(a,r,prof,unit))throw new Error('지금 처리할 차례가 아닙니다');
+// 승인·보완 요청·반려. k: ok, all(단과대학 남은 결재. 직원은 부학장까지), hold, no
+function act(a,r,prof,k,cid,y,unit,sign){const w=r==='prof'?prof+' 교수':RO[r],t=today(),rule=R[a.r];y=(y||'').trim();
+if(!['ok','all','hold','no'].includes(k)||!mine(a,r,prof,unit,sign))throw new Error('지금 처리할 차례가 아닙니다');
 const c=r==='prof'?a.cs.find(c=>c.c===cid&&c.s==='wait'&&C[c.c].p===prof):null,nm=c?C[c.c].n+' ':'';
 if(r==='prof'&&!c)throw new Error('이미 처리한 과목이거나 담당 과목이 아닙니다');
 if(k==='all'&&r!=='dean')throw new Error('지금 처리할 차례가 아닙니다');
@@ -73,7 +74,7 @@ let m;
 if(k==='hold'){a.hold={w,y};a.log.push(L(t,w,nm+'보완 요청',y));m='학생에게 보완을 요청했습니다'}
 else if(k==='no'){a.log.push(L(t,w,nm+'반려',y));if(c){c.s='no';c.t=t}else a.dead=1;m='반려했습니다'}
 else if(r==='prof'){c.s='ok';c.t=t;a.log.push(L(t,w,nm+'승인'));m=nm+'승인했습니다'}
-else if(r==='dean'){do{a.log.push(L(t,w,SG[a.sg]+' 결재'));a.sg++}while(k==='all'&&a.sg<4);if(a.sg===4)a.st++;m=a.sg===4?'최종 승인되었습니다':SG[a.sg]+' 차례로 넘어갔습니다'}
+else if(r==='dean'){do{a.log.push(L(t,w,SG[a.sg]+' 결재'));a.sg++}while(k==='all'&&a.sg<(sign==='staff'?3:4));if(a.sg===4)a.st++;m=a.sg===4?'최종 승인되었습니다':SG[a.sg]+' 차례로 넘어갔습니다'}
 else{a.log.push(L(t,w,r==='office'?'접수':'확인'));a.st++;m='다음 단계로 보냈습니다'}
 if(r==='prof'&&!a.hold&&a.cs.every(c=>c.s!=='wait')){if(a.cs.some(c=>c.s==='ok'))a.st++;else a.dead=1}
 return m}

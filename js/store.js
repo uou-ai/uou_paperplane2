@@ -7,7 +7,9 @@ export const PASSWORD = '1234'; // 연습용 공통 비밀번호. 자료를 지�
 const first = () => { const s = seed(); return { v: 1, apps: s.apps, next: s.next, plans: [], nextPlan: 1 }; };
 const good = d => d?.v === 1 && Array.isArray(d.apps) && Array.isArray(d.plans) && d.apps.every(a => ST[a.who] && Array.isArray(a.cs));
 let mem = null;
-const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (good(d)) return d; } catch { } return mem || first(); };
+// 예전에 '학장실'로 저장된 기록을 '단과대학'으로 읽는다.
+const renew = d => { for (const a of d.apps) for (const x of [...(a.log || []), a.hold]) if (x?.w === '학장실') x.w = '단과대학'; return d; };
+const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (good(d)) return renew(d); } catch { } return mem || first(); };
 const write = d => { mem = d; try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } };
 
 export const load = () => read();

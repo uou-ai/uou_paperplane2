@@ -8,12 +8,20 @@ const next = wd => { const d = dt(today()); d.setDate(d.getDate() + ((wd + 7 - d
 const draft = o => ({ type: '결시', r: '5', from: next(1), to: next(1), why: '', late: '', doc: '확인서.pdf', off: [], ...o });
 const make = (o, who = 'h') => Object.assign(submit(draft(o), [], who), { id: 1 });
 
-test('교수 전원 → 학과사무실 → 학부장 → 학장실 4단계를 차례로 거친다', () => {
+test('교수 전원 → 학과사무실 → 학부장 → 단과대학 4단계를 차례로 거친다', () => {
   const a = make({}); assert.equal(now(a), 'prof'); assert.equal(a.cs.length, 2);
   assert.throws(() => act(a, 'office', '', 'ok', '', '', 'eng'), /차례/);
   act(a, 'prof', '한바다', 'ok', 'a'); assert.equal(now(a), 'prof'); act(a, 'prof', '윤슬빛', 'ok', 'b'); assert.equal(now(a), 'office');
   act(a, 'office', '', 'ok', '', '', 'eng'); act(a, 'chair', '', 'ok', '', '', 'eng'); for (let i = 0; i < 4; i++) { assert.equal(a.sg, i); act(a, 'dean', '', 'ok', '', '', 'eng'); }
   assert.equal(state(a), '승인 완료'); assert.equal(follow(a).length, 2); mark(a, '한바다', 'a', '별도 시험', next(3), '14시'); assert.equal(follow(a).length, 1);
+});
+test('단과대학 직원은 부학장까지, 학장은 마지막 결재만 한다', () => {
+  const a = make({}), dean = (k, sign, unit = 'eng') => act(a, 'dean', '', k, '', '', unit, sign);
+  act(a, 'prof', '한바다', 'ok', 'a'); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'office', '', 'ok', '', '', 'eng'); act(a, 'chair', '', 'ok', '', '', 'eng');
+  assert.equal(state(a), '단과대학 담당 차례'); assert.throws(() => dean('ok', 'top'), /차례/);
+  dean('all', 'staff'); assert.equal(a.sg, 3); assert.equal(state(a), '단과대학 학장 차례');
+  assert.throws(() => dean('ok', 'staff'), /차례/); assert.throws(() => dean('ok', 'top', 'biz'), /차례/);
+  dean('ok', 'top'); assert.equal(state(a), '승인 완료');
 });
 test('다른 학부의 직원과 담당이 아닌 교수는 처리할 수 없다', () => {
   const a = make({}, 'n'); assert.deepEqual(a.cs.map(c => c.c), ['f']); assert.throws(() => act(a, 'prof', '한바다', 'ok', 'f')); act(a, 'prof', '남다온', 'ok', 'f');
