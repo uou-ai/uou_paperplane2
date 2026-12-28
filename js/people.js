@@ -4,7 +4,7 @@ const { ST, PR, C, U, COL, RO, SG, now, path } = globalThis.RULES;
 const unitOf = p => Object.values(ST).find(s => s.cl.some(c => C[c].p === p)).u;
 const CHAIR = { me: ['P201', '백두산'], ba: ['P202', '한라온'], ee: ['P203', '지리온'], cs: ['P204', '설악빈'], ch: ['P205', '가야솔'], pa: ['P206', '무등빛'] };
 const OFFICE = { me: ['S101', '고은비'], ba: ['S102', '나래울'], ee: ['S103', '다솔빈'], cs: ['S104', '바람찬'], ch: ['S105', '소담빛'], pa: ['S106', '아라빛'] };
-const TOP = { eng: ['P301', '해밀찬'], biz: ['P302', '가온결'] }, STAFF = { eng: ['S201', '도하늬'], biz: ['S202', '라온솔'] };
+const TOP = { eng: ['P301', '해밀찬'], biz: ['P302', '가온결'] }, STAFF = { eng: ['S201', '도하늬'], biz: ['S202', '라온솔'] }, POST = { eng: '팀장', biz: '실장' }; // POST: 단과대학 직원의 직책
 const list = (o, f) => Object.entries(o).map(([unit, [id, name]]) => ({ id, name, unit, ...f(unit) }));
 export const PEOPLE = [
   ...Object.entries(ST).map(([k, s]) => ({ id: s.no, name: s.n, role: 'stu', who: k, unit: s.u, kind: '학생', desc: `${s.m} ${s.y}학년` })),
@@ -12,7 +12,7 @@ export const PEOPLE = [
   ...list(CHAIR, u => ({ role: 'chair', kind: '교원', desc: `학과장, ${U[u].n}` })),
   ...list(TOP, u => ({ role: 'dean', sign: 'top', kind: '교원', desc: `단과대학 학장, ${COL[u]}` })),
   ...list(OFFICE, u => ({ role: 'office', kind: '직원', desc: `학과사무실, ${U[u].n}` })),
-  ...list(STAFF, u => ({ role: 'dean', sign: 'staff', kind: '직원', desc: `단과대학 직원, ${COL[u]}` })),
+  ...list(STAFF, u => ({ role: 'dean', sign: 'staff', kind: '직원', desc: `단과대학 ${POST[u]}, ${COL[u]}` })),
   { id: 'S301', name: '마루한', role: 'acad', unit: '', kind: '직원', desc: '학사관리팀, 조기취업 확인' },
   { id: 'admin', name: '관리자', role: 'admin', unit: '', kind: '관리자', desc: '모든 화면과 모든 단계' },
 ];
