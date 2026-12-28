@@ -6,14 +6,15 @@ import * as career from './career.js';
 import * as admin from './admin.js';
 const { U } = globalThis.RULES;
 const MENU = { absence: ['결석결시신고', absence], career: ['취업길라잡이', career], admin: ['관리', admin] };
-let me = byId(store.session.get()), side = 'stu', data = null, fail = '', news = 0;
+let me = byId(store.session.get()), side = 'stu', dept = Object.keys(U)[0], data = null, fail = '', news = 0;
 
 const route = () => { const [m, t] = location.hash.slice(1).split('/'); return { m: MENU[m] && (m !== 'admin' || me?.role === 'admin') ? m : 'absence', t: t || '' }; };
 export const go = (m, t = '') => { const h = '#' + m + (t ? '/' + t : ''); if (location.hash === h) draw(); else location.hash = h; };
 
 function login(err = '') {
   document.title = '로그인 - 종이비행기';
-  const list = side === 'stu' ? [['연습용 학생', PEOPLE.filter(p => p.role === 'stu')]] : TEAMS;
+  const kids = k => PEOPLE.filter(p => p.role === 'stu' && p.unit === k), list = side === 'stu' ? [[`${U[dept].n} 연습용 학생 ${kids(dept).length}명`, kids(dept)]] : TEAMS;
+  const depts = side !== 'stu' ? '' : `<div class="pickrow" role="group" aria-label="학과 고르기">${Object.entries(U).map(([k, u]) => { const n = kids(k).reduce((a, p) => a + absence.count(p), 0); return `<button type="button" data-dept="${k}" aria-pressed="${k === dept}">${u.n}${n ? ` <em>소식 ${n}건</em>` : ''}</button>`; }).join('')}</div>`;
   $('#app').innerHTML = `<main class="login">
 <div class="sky" aria-hidden="true"><svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice"><path class="trail" d="M-20 730C130 700 90 560 210 540s120 90 60 100-70-120 40-190 130-190 190-250"/><g transform="translate(486 168) scale(3.1)"><path d="M2 15 30 3 21 29 14 19z" fill="#fff"/><path d="M14 19 30 3 12 17v9z" fill="#9cc9b1"/></g></svg></div>
 <div class="gate"><h1>종이비행기</h1><p class="lead">결시신고는 단계마다 보이고, 취업은 선배가 간 길을 보며 준비합니다.</p>
@@ -21,7 +22,7 @@ function login(err = '') {
 <form id="lf"><label class="f">${side === 'stu' ? '학번' : '교번 또는 직번'}<input id="uid" name="uid" autocomplete="off" required placeholder="${side === 'stu' ? '예: 20990001' : '예: P101'}"></label>
 <label class="f">비밀번호<input id="upw" name="upw" type="password" autocomplete="off" required></label><p class="bad" role="alert" ${err ? '' : 'hidden'}>${E(err)}</p><button class="go big">로그인</button></form>
 <p class="s">연습용 비밀번호는 모두 <b>${store.PASSWORD}</b>입니다. 실제 학번과 UWINS 비밀번호는 넣지 마세요. 신고는 이 브라우저에만 저장되므로, 신고와 승인을 같은 컴퓨터의 같은 브라우저, 같은 주소에서 해야 이어집니다.</p>
-<div class="quick"><h2>계정을 누르면 바로 들어갑니다</h2>${list.map(([k, l]) => `<h3>${k}</h3><ul>${l.map(p => `<li><button type="button" data-in="${p.id}"><b>${E(p.name)}</b><small>${p.id}${(n => n ? ` <em>${p.role === 'stu' ? '소식' : '할 일'} ${n}건</em>` : '')(absence.count(p))}</small><span>${E(p.desc)}</span></button></li>`).join('')}</ul>`).join('')}</div>
+<div class="quick"><h2>계정을 누르면 바로 들어갑니다</h2>${depts}${list.map(([k, l]) => `<h3>${k}</h3><ul>${l.map(p => `<li><button type="button" data-in="${p.id}"><b>${E(p.name)}</b><small>${p.id}${(n => n ? ` <em>${p.role === 'stu' ? '소식' : '할 일'} ${n}건</em>` : '')(absence.count(p))}</small><span>${E(p.desc)}</span></button></li>`).join('')}</ul>`).join('')}</div>
 <p class="s foot">울산대학교 AI 해커톤 8조가 만든 시제품입니다. 학교 공식 사이트가 아니며 사람과 자료는 모두 가상입니다.</p></div></main>`;
 }
 function draw() {
@@ -44,7 +45,7 @@ document.addEventListener('submit', e => { if (e.target.id !== 'lf') return; e.p
   if (!p || !ok) { login(!p ? '없는 번호입니다. 아래 계정에서 골라 주세요.' : '비밀번호가 다릅니다. 연습용 비밀번호를 확인해 주세요.'); $('#uid').value = id; $(p ? '#upw' : '#uid').focus(); return; }
   if ((p.role === 'stu') !== (side === 'stu')) { login(p.role === 'stu' ? '학생 번호입니다. 「학생」에서 로그인해 주세요.' : '교직원 번호입니다. 「교직원」에서 로그인해 주세요.'); return; } enter(p); });
 document.addEventListener('click', e => { const b = e.target.closest('button,a'); if (!b) return;
-  if (b.dataset.side) { side = b.dataset.side; login(); $(`[data-side=${side}]`).focus(); } else if (b.dataset.in) enter(byId(b.dataset.in));
+  if (b.dataset.side) { side = b.dataset.side; login(); $(`[data-side=${side}]`).focus(); } else if (b.dataset.dept) { dept = b.dataset.dept; const y = scrollY; login(); scrollTo(0, y); $(`[data-dept=${dept}]`).focus({ preventScroll: true }); } else if (b.dataset.in) enter(byId(b.dataset.in));
   else if (b.id === 'out') { if (career.dirty?.() && !confirm('저장하지 않은 계획이 있습니다. 로그아웃할까요?')) return; me = null; store.session.set(null); history.replaceState(null, '', location.pathname + location.search); login(); scrollTo(0, 0); }
   else if (b.id === 'slim') { document.body.classList.toggle('slim'); b.setAttribute('aria-pressed', document.body.classList.contains('slim')); } });
 const ctx = { get me() { return me; }, get data() { return data; }, get tab() { return route().t; }, draw, go, say };

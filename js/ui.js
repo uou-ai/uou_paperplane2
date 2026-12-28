@@ -12,7 +12,7 @@ export function pop(title, lines = []) {
 }
 export const PLANE = '<svg class="plane" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 15 30 3 21 29 14 19z" fill="currentColor"/><path d="M14 19 30 3 12 17v9z" fill="currentColor" opacity=".55"/></svg>';
 
-const table = (cap, head, rows) => `<details class="tbl"><summary>표로 보기</summary><table class="t"><caption>${E(cap)}</caption><thead><tr>${head.map(h => `<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ''}>${E(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+export const table = (cap, head, rows) => `<details class="tbl"><summary>표로 보기</summary><table class="t"><caption>${E(cap)}</caption><thead><tr>${head.map(h => `<th>${E(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ''}>${E(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
 const hidden = h => h ? `<p class="s">5명 미만이라 숨긴 인원 ${N(h)}명은 빼고 그렸습니다.</p>` : '';
 export const box = (title, body, cls = '', note = '') => `<section class="box ${cls}"><h3>${title}</h3>${note ? `<p class="s">${note}</p>` : ''}${body}</section>`;
 

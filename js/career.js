@@ -7,6 +7,9 @@ const TERMS = [1, 2, 3, 4].flatMap(y => [y + '-1', y + '-2']), TN = t => `${t[0]
 // 연습용 학생이 지금까지 한 것. 필수·기초 과목은 지난 학기까지 모두 들은 것으로 본다.
 const PAST = { h: ['3-2', 'c:전산기계제도(CAD)', 'c:동역학', 'c:생산가공공학', 'c:자동차공학', 'a:신입생 진로탐색 캠프', 'a:자작자동차 동아리', 'k:컴퓨터활용능력 1급'], m: ['4-2', 'c:동역학', 'c:열전달', 'c:유체기계', 'c:에너지시스템', 'a:단기 현장실습', 'a:면접·자기소개서 캠프', 'k:일반기계기사'], s: ['3-2', 'c:열전달', 'c:품질경영', 'a:전공 튜터링'], n: ['2-2', 'a:학습공동체', 'k:컴퓨터활용능력 1급'], y: ['3-2', 'c:지방자치론', 'c:헌법', 'a:봉사 리더십', 'k:한국사능력검정'], e: ['3-2', 'c:마이크로프로세서', 'c:전기기기', 'a:전공 튜터링'], c: ['3-2', 'c:데이터베이스', 'c:웹프로그래밍', 'a:정보보안 동아리'], g: ['3-2', 'c:기기분석', 'c:고분자공학', 'a:산업안전 교육과정'] };
 const must = i => /필수|기초/.test(i.kind);
+// 위에 따로 적지 않은 학생은 학번과 항목 이름으로 정해, 볼 때마다 같은 이력이 나오게 한다(지어낸 것). 열 가지 중 세 가지쯤 한 것으로 본다.
+const luck = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100; };
+const guess = (who, i, t, same) => i.t <= t && (same || !i.id.startsWith('c:')) && luck(ST[who].no + i.id) < 30;
 let ctx, G = {};
 export const init = c => { ctx = c; };
 export const count = () => 0;
@@ -20,7 +23,7 @@ function start(me, D) {
   const last = mine.sort((a, b) => a.at < b.at ? 1 : -1)[0]; last && D.stats[last.major] ? open_(last) : (G.W = fresh(G.major), G.saved = snap());
 }
 function open_(p) { G.W = { id: p.id, major: p.major, job: p.job, co: p.co, items: { ...p.items }, own: p.own.map(o => ({ ...o })), memo: p.memo }; G.saved = snap(); G.major = p.major; G.job = p.job; G.co = p.co; }
-const past = (who, st, major) => { const [t, ...l] = PAST[who], same = ST[who].m === major, o = {}; for (const i of st.items) if (l.includes(i.id) || same && must(i) && i.t <= t) o[i.id] = i.t > t ? t : i.t; return { t, next: TERMS[Math.min(7, TERMS.indexOf(t) + 1)], o }; };
+const past = (who, st, major) => { const [t, ...l] = PAST[who] || [ST[who].y + '-2'], same = ST[who].m === major, o = {}; for (const i of st.items) if (l.includes(i.id) || !PAST[who] && guess(who, i, t, same) || same && must(i) && i.t <= t) o[i.id] = i.t > t ? t : i.t; return { t, next: TERMS[Math.min(7, TERMS.indexOf(t) + 1)], o }; };
 // 고른 직무·취업처로 간 선배의 이수 비율. 취업처 인원이 적으면 직무 전체 비율을 쓴다.
 const rates = (st, job, co) => { const j = st.jobs[job]; return j ? { r: co && j.cr?.[co] || j.r, byCo: !!(co && j.cr?.[co]), n: co && j.cr?.[co] ? j.co[0].find(x => x[0] === co)?.[1] : j.n } : null; };
 const rows = (st, r) => st.items.map((i, x) => ({ ...i, r: r[x], b: st.base[x], up: r[x] - st.base[x] }));

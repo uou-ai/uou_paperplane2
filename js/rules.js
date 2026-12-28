@@ -26,8 +26,14 @@ w:{n:'반응공학(01)',p:'새론별',w:[[1,'4교시'],[3,'4교시']]},x:{n:'기
 const COL={eng:'가상공과대학',biz:'가상경영공공대학'},U={me:{n:'기계공학과',col:'eng'},ee:{n:'전기전자공학과',col:'eng'},cs:{n:'컴퓨터공학과',col:'eng'},ch:{n:'화학공학과',col:'eng'},ba:{n:'경영학과',col:'biz'},pa:{n:'행정학과',col:'biz'}};
 const EN=['a','b','c','d','e'],ST={h:{n:'김하늘',no:'20990001',y:3,u:'me',m:'기계공학',cl:EN},m:{n:'이마루',no:'20990002',y:4,u:'me',m:'기계공학',cl:EN},s:{n:'박새봄',no:'20990003',y:3,u:'me',m:'기계공학',cl:EN},n:{n:'정노을',no:'20990004',y:2,u:'ba',m:'경영학',cl:['f','g','i']},y:{n:'한여울',no:'20990005',y:3,u:'pa',m:'행정학',cl:['j','k','l']},
 e:{n:'오하람',no:'20990006',y:3,u:'ee',m:'전기전자공학',cl:['o','q','r']},c:{n:'서나래',no:'20990007',y:3,u:'cs',m:'컴퓨터공학',cl:['t','u','v']},g:{n:'강다온',no:'20990008',y:3,u:'ch',m:'화학공학',cl:['w','x','z']}},DW='일월화수목금토',PR=[...new Set(Object.values(C).map(c=>c.p))];
+// 학과마다 더한 연습용 학생. 과목은 그 학과 학생과 같고, 학년은 YEARS 차례대로 붙인다. 이름은 모두 지어낸 것이다.
+const YEARS=[1,1,2,2,2,3,3,3,4,4],MORE={me:'강솔비 고단우 권나루 김보슬 남시내 노아람 류새한 문여름 박겨울 배한결',ee:'백가을 변이슬 서도담 성마음 손빛나 송하제 신아롬 심누리 안다빛 양솔잎',cs:'엄하얀 여울비 오로운 우찬솔 원새얀 유다온 윤달빛 이룸솔 임보람 장하루',
+ch:'전푸름 정가온 조은솔 주라온 진해솔 차미르 채운별 최나봄 추아라 하늘솔',ba:'허다솔 현보름 홍시원 황단풍 곽한별 구슬아 기새론 길벗솔 도한솔 라하늬',pa:'마로솔 맹초롱 명아름 모란빛 민들샘 방새벽 봉나래 사랑솔 설하나 소리울'};
+let last=20990008;for(const [u,l] of Object.entries(MORE)){const {m,cl}=Object.values(ST).find(s=>s.u===u);l.split(' ').forEach((n,i)=>{ST[u+(i+1)]={n,no:String(++last),y:YEARS[i],u,m,cl}})}
 const RO={stu:'학생',acad:'학사관리팀',prof:'담당교수',office:'학과사무실',chair:'학부(과)장',dean:'단과대학'},SG=['담당','팀(실)장','부학장','학장'];
-const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>iso(new Date()),gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),md=s=>{const d=dt(s);return`${d.getMonth()+1}. ${d.getDate()}.`};
+// 오늘 날짜. on(날짜, 일)은 그 날짜에 한 것처럼 일을 처리한다(가상 사례와 시험에만 쓴다).
+let clock='';const on=(day,fn)=>{const was=clock;clock=day;try{return fn()}finally{clock=was}};
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>clock||iso(new Date()),gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),md=s=>{const d=dt(s);return`${d.getMonth()+1}. ${d.getDate()}.`};
 // 신고 종류. '결석+결시'는 두 규칙을 모두 따른다. skips: 결석이 들어 있음, sits: 결시가 들어 있음
 const BOTH='결석+결시',TYPES=['결석','결시',BOTH],skips=a=>a.type!=='결시',sits=a=>a.type!=='결석';
 const path=a=>[...(skips(a)&&a.r==='8'?['acad']:[]),'prof','office','chair','dean'];
@@ -106,4 +112,4 @@ function hear(a,r,prof,unit,sign){const k=a&&r==='prof'&&follow(a).some(c=>C[c.c
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{BOTH,TYPES,skips,sits,P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,nextOn,days,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();
+return{on,BOTH,TYPES,skips,sits,P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,nextOn,days,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();

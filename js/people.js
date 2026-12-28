@@ -30,6 +30,6 @@ export const byId = id => PEOPLE.find(p => p.id.toLowerCase() === String(id || '
 // 화면별 권한. 관리 화면의 권한표도 이 값으로 그린다.
 export const CAN = {
   신고하기: ['stu'], '신고 승인': ['prof', 'office', 'chair', 'dean', 'acad', 'admin'], 관리대장: ['office', 'admin'], '모든 단계 대신 처리': ['admin'],
-  '취업 대시보드': ['stu', 'prof', 'office', 'chair', 'dean', 'acad', 'admin'], '내 계획 저장': ['stu'], '학생 포트폴리오 보기': ['prof', 'chair', 'admin'], '포트폴리오 의견': ['prof', 'chair', 'admin'], '자료 연결 상태': ['admin'],
+  '취업 대시보드': ['stu', 'prof', 'office', 'chair', 'dean', 'acad', 'admin'], '내 계획 저장': ['stu'], '학생 포트폴리오 보기': ['prof', 'chair', 'admin'], '포트폴리오 의견': ['prof', 'chair', 'admin'], '신고 통계': ['admin'], '자료 연결 상태': ['admin'],
 };
 export const can = (u, what) => CAN[what].includes(u.role);
