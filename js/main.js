@@ -6,7 +6,7 @@ import * as career from './career.js';
 import * as admin from './admin.js';
 const { U } = globalThis.RULES;
 const MENU = { absence: ['결시신고', absence], career: ['취업길라잡이', career], admin: ['관리', admin] };
-let me = byId(store.session.get()), side = 'stu', data = null, fail = '';
+let me = byId(store.session.get()), side = 'stu', data = null, fail = '', news = 0;
 
 const route = () => { const [m, t] = location.hash.slice(1).split('/'); return { m: MENU[m] && (m !== 'admin' || me?.role === 'admin') ? m : 'absence', t: t || '' }; };
 export const go = (m, t = '') => { const h = '#' + m + (t ? '/' + t : ''); if (location.hash === h) draw(); else location.hash = h; };
@@ -27,13 +27,13 @@ function login(err = '') {
 function draw() {
   if (!me) return login();
   const { m, t } = route(), n = absence.count(me), mod = MENU[m][1];
-  document.title = MENU[m][0] + ' - 종이비행기';
+  news = absence.unread(me).length; document.title = (news ? `(반려 ${news}) ` : '') + MENU[m][0] + ' - 종이비행기';
   const keep = $('#main')?.dataset.at === m + '/' + t ? scrollY : 0, wide = document.body.classList.contains('slim');
   let body; try { body = m !== 'absence' && !data ? `<div class="page"><p class="empty">${E(fail || '취업 자료를 불러오는 중입니다.')}</p></div>` : mod.view(me, t, data); } catch (e) { console.error(e); body = '<div class="page"><p class="empty">화면을 그리지 못했습니다. 새로 고쳐 주세요.</p></div>'; }
   $('#app').innerHTML = `<div class="shell"><nav class="side" aria-label="메뉴"><a class="logo" href="#absence">${PLANE}<span>종이비행기</span></a>
 <ul>${Object.entries(MENU).filter(([k]) => k !== 'admin' || me.role === 'admin').map(([k, [nm]]) => `<li><a href="#${k}" ${k === m ? 'aria-current="page"' : ''} title="${nm}"><i>${ICON[k]}</i><span>${nm}</span>${k === 'absence' && n ? `<b aria-label="처리할 일 ${n}건">${n}</b>` : ''}</a></li>`).join('')}</ul>
 <div class="who"><p><b>${E(me.name)}</b><br><small>${E(me.desc)}</small></p><button type="button" id="slim" aria-pressed="${wide}"><i>${ICON.slim}</i><span>메뉴 접기</span></button><button type="button" id="out"><i>${ICON.out}</i><span>로그아웃</span></button></div></nav>
-<main id="main" data-at="${m}/${t}">${body}<footer>AI 해커톤 8조 시제품입니다. 학교 공식 사이트가 아니며 사람과 신고는 모두 가상입니다.${data ? ` 취업 자료: ${E(data.src)}.` : ''} 신고와 계획은 이 브라우저에만 저장됩니다.</footer></main></div>`;
+<main id="main" data-at="${m}/${t}">${absence.banner(me)}${body}<footer>AI 해커톤 8조 시제품입니다. 학교 공식 사이트가 아니며 사람과 신고는 모두 가상입니다.${data ? ` 취업 자료: ${E(data.src)}.` : ''} 신고와 계획은 이 브라우저에만 저장됩니다.</footer></main></div>`;
   mod.after?.(me, t, data); scrollTo(0, keep);
 }
 const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -49,6 +49,6 @@ document.addEventListener('click', e => { const b = e.target.closest('button,a')
   else if (b.id === 'slim') { document.body.classList.toggle('slim'); b.setAttribute('aria-pressed', document.body.classList.contains('slim')); } });
 const ctx = { get me() { return me; }, get data() { return data; }, get tab() { return route().t; }, draw, go, say };
 absence.init(ctx); career.init(ctx); admin.init(ctx);
-addEventListener('hashchange', () => { draw(); scrollTo(0, 0); }); store.watch(() => me && draw());
+addEventListener('hashchange', () => { draw(); scrollTo(0, 0); }); store.watch(() => { if (!me) return; const was = news; draw(); if (news > was) say('신고가 반려되었습니다. 화면 위 알림에서 사유를 확인하세요'); });
 addEventListener('beforeunload', e => { if (career.dirty?.()) e.preventDefault(); });
 draw(); store.open().then(d => { data = d; }, e => { fail = '취업 자료를 불러오지 못했습니다. ' + e.message; }).then(() => me && draw());

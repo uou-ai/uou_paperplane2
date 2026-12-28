@@ -35,4 +35,13 @@ test('반드시 승인할 사유는 반려할 수 없고, 보완을 요청하면
 test('생리 결석은 결시로 낼 수 없고, 증빙과 사후 신고 이유를 확인한다', () => {
   assert.throws(() => make({ r: '3' }), /결시 신고를 할 수 없/); assert.throws(() => make({ doc: '' }), /증빙/); assert.throws(() => make({ from: '2026-12-14', to: '2026-12-14' }), /이유/);
 });
+test('반려되면 신고한 학생에게만 알리고, 확인하면 사라진다', () => {
+  const { unread, seen } = RULES, a = make({}); assert.equal(unread([a], 'h').length, 0);
+  act(a, 'prof', '한바다', 'no', 'a', '증빙 날짜가 다릅니다'); assert.equal(a.dead, undefined);
+  assert.deepEqual(unread([a], 'h').map(x => [x.l.x, x.l.y]), [['열역학(01) 반려', '증빙 날짜가 다릅니다']]); assert.equal(unread([a], 'm').length, 0);
+  assert.throws(() => seen(a, 'm'), /내 신고/); seen(a, 'h'); assert.equal(unread([a], 'h').length, 0);
+  act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'office', '', 'ok', '', '', 'eng'); assert.equal(unread([a], 'h').length, 0);
+  act(a, 'chair', '', 'no', '', '사유가 맞지 않습니다', 'eng'); assert.equal(state(a), '반려'); assert.deepEqual(unread([a], 'h').map(x => x.l.w), ['학부(과)장']);
+});
+test('보완 요청과 승인은 반려 알림을 만들지 않는다', () => { const a = make({}); act(a, 'prof', '윤슬빛', 'ok', 'b'); act(a, 'prof', '한바다', 'hold', 'a', '반려'); assert.equal(RULES.unread([a], 'h').length, 0); });
 test('예시 신고는 사람과 과목이 맞다', () => { for (const a of seed().apps) { assert.ok(a.cs.every(c => C[c.c] && ST[a.who].cl.includes(c.c))); assert.ok(a.cs.every(c => RULES.slots(c.c, a.from, a.to).length)); } });

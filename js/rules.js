@@ -78,8 +78,12 @@ else if(r==='dean'){do{a.log.push(L(t,w,SG[a.sg]+' 결재'));a.sg++}while(k==='a
 else{a.log.push(L(t,w,r==='office'?'접수':'확인'));a.st++;m='다음 단계로 보냈습니다'}
 if(r==='prof'&&!a.hold&&a.cs.every(c=>c.s!=='wait')){if(a.cs.some(c=>c.s==='ok'))a.st++;else a.dead=1}
 return m}
+// 반려 알림. 처리 기록의 반려 줄을 그대로 쓰고, 학생이 확인하면 그 줄에 seen을 남긴다. 과목 하나만 반려되어도 알린다.
+const rejects=a=>a.log.filter(l=>l.w!=='학생'&&/(^| )반려$/.test(l.x));
+const unread=(apps,who)=>apps.filter(a=>a.who===who).flatMap(a=>rejects(a).filter(l=>!l.seen).map(l=>({a,l})));
+function seen(a,who){if(a?.who!==who)throw new Error('내 신고만 확인할 수 있습니다');for(const l of rejects(a))l.seen=1}
 // 결시 승인 뒤 별도 시험·과제 안내
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,check,asApp,submit,act,mark}})();
+return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,check,asApp,submit,act,rejects,unread,seen,mark}})();
