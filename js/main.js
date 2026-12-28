@@ -27,7 +27,7 @@ function login(err = '') {
 function draw() {
   if (!me) return login();
   const { m, t } = route(), n = absence.count(me), mod = MENU[m][1];
-  news = absence.unread(me).length; document.title = (news ? `(반려 ${news}) ` : '') + MENU[m][0] + ' - 종이비행기';
+  news = absence.unread(me).length; document.title = (news ? `(${absence.NEWS[me.role][0]} ${news}) ` : '') + MENU[m][0] + ' - 종이비행기';
   const keep = $('#main')?.dataset.at === m + '/' + t ? scrollY : 0, wide = document.body.classList.contains('slim');
   let body; try { body = m !== 'absence' && !data ? `<div class="page"><p class="empty">${E(fail || '취업 자료를 불러오는 중입니다.')}</p></div>` : mod.view(me, t, data); } catch (e) { console.error(e); body = '<div class="page"><p class="empty">화면을 그리지 못했습니다. 새로 고쳐 주세요.</p></div>'; }
   $('#app').innerHTML = `<div class="shell"><nav class="side" aria-label="메뉴"><a class="logo" href="#absence">${PLANE}<span>종이비행기</span></a>
@@ -49,6 +49,6 @@ document.addEventListener('click', e => { const b = e.target.closest('button,a')
   else if (b.id === 'slim') { document.body.classList.toggle('slim'); b.setAttribute('aria-pressed', document.body.classList.contains('slim')); } });
 const ctx = { get me() { return me; }, get data() { return data; }, get tab() { return route().t; }, draw, go, say };
 absence.init(ctx); career.init(ctx); admin.init(ctx);
-addEventListener('hashchange', () => { draw(); scrollTo(0, 0); }); store.watch(() => { if (!me) return; const was = news; draw(); if (news > was) say('신고가 반려되었습니다. 화면 위 알림에서 사유를 확인하세요'); });
+addEventListener('hashchange', () => { draw(); scrollTo(0, 0); }); store.watch(() => { if (!me) return; const was = news; draw(); if (news > was) say(absence.NEWS[me.role][1]); });
 addEventListener('beforeunload', e => { if (career.dirty?.()) e.preventDefault(); });
 draw(); store.open().then(d => { data = d; }, e => { fail = '취업 자료를 불러오지 못했습니다. ' + e.message; }).then(() => me && draw());

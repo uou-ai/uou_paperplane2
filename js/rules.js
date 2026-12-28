@@ -84,8 +84,12 @@ return m}
 const rejects=a=>a.log.filter(l=>l.w!=='학생'&&/(^| )반려$/.test(l.x));
 const unread=(apps,who)=>apps.filter(a=>a.who===who).flatMap(a=>rejects(a).filter(l=>!l.seen).map(l=>({a,l})));
 function seen(a,who){if(a?.who!==who)throw new Error('내 신고만 확인할 수 있습니다');for(const l of rejects(a))l.seen=1}
+// 승인 요청 알림. 담당교수 차례가 된 신고를 알린다. 확인하면 heard에 그때까지 학생이 낸 횟수를 적어, 보완해서 다시 내면 또 알린다.
+const filings=a=>a.log.filter(l=>l.w==='학생');
+const asks=(apps,prof)=>apps.filter(a=>mine(a,'prof',prof)&&filings(a).length>(a.heard?.[prof]||0)).map(a=>({a,l:filings(a).at(-1),cs:a.cs.filter(c=>c.s==='wait'&&C[c.c].p===prof)}));
+function hear(a,prof){if(!a?.cs.some(c=>C[c.c].p===prof))throw new Error('담당 과목의 신고만 확인할 수 있습니다');a.heard={...a.heard,[prof]:filings(a).length}}
 // 결시 승인 뒤 별도 시험·과제 안내
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,seen,mark}})();
+return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,seen,asks,hear,mark}})();
