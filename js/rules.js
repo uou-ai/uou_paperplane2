@@ -18,8 +18,14 @@ const R={
 '9b':{n:'체육특기자 일반 훈련',short:'체육 훈련',ex:0,must:1,doc:'훈련 확인서',tip:'결시 사유로는 쓸 수 없습니다. 비육성종목은 국가대표 소집 훈련만 인정합니다.'},
 10:{n:'기타(면접·동아리 행사 등)',short:'기타',ex:1,must:0,doc:'관련 확인서',tip:'담당교수가 부득이하다고 인정한 기간만 해당합니다.'}};
 const C={a:{n:'열역학(01)',p:'한바다',w:[[1,'2교시'],[1,'3교시']]},b:{n:'유체역학(02)',p:'윤슬빛',w:[[1,'5교시'],[3,'5교시']]},c:{n:'기계요소설계(01)',p:'서가온',w:[[2,'3교시'],[4,'3교시']]},d:{n:'전산기계제도(03)',p:'한바다',w:[[3,'2교시'],[3,'3교시']]},e:{n:'공학윤리(05)',p:'문다솜',w:[[5,'4교시']]},
-f:{n:'마케팅원론(01)',p:'남다온',w:[[1,'3교시'],[3,'3교시']]},g:{n:'재무관리(02)',p:'류가람',w:[[2,'5교시'],[4,'5교시']]},i:{n:'조직행동론(01)',p:'남다온',w:[[5,'2교시']]},j:{n:'지방자치론(01)',p:'류가람',w:[[2,'2교시']]},k:{n:'정책분석평가론(01)',p:'남다온',w:[[4,'4교시']]}};
-const U={eng:'가상공학부',biz:'가상경영공공학부'},EN=['a','b','c','d','e'],ST={h:{n:'김하늘',no:'20990001',y:3,u:'eng',m:'기계공학',cl:EN},m:{n:'이마루',no:'20990002',y:4,u:'eng',m:'기계공학',cl:EN},s:{n:'박새봄',no:'20990003',y:3,u:'eng',m:'기계공학',cl:EN},n:{n:'정노을',no:'20990004',y:2,u:'biz',m:'경영학',cl:['f','g','i']},y:{n:'한여울',no:'20990005',y:3,u:'biz',m:'행정학',cl:['j','k']}},DW='일월화수목금토',PR=[...new Set(Object.values(C).map(c=>c.p))];
+f:{n:'마케팅원론(01)',p:'남다온',w:[[1,'3교시'],[3,'3교시']]},g:{n:'재무관리(02)',p:'류가람',w:[[2,'5교시'],[4,'5교시']]},i:{n:'조직행동론(01)',p:'남다온',w:[[5,'2교시']]},j:{n:'지방자치론(01)',p:'은가비',w:[[2,'2교시'],[5,'2교시']]},k:{n:'정책분석평가론(01)',p:'고운결',w:[[4,'4교시']]},l:{n:'재무행정론(01)',p:'고운결',w:[[1,'4교시'],[3,'4교시']]},
+o:{n:'제어공학(01)',p:'한울찬',w:[[1,'2교시'],[3,'2교시']]},q:{n:'전기기기(01)',p:'이든솔',w:[[2,'4교시'],[4,'4교시']]},r:{n:'마이크로프로세서(02)',p:'이든솔',w:[[1,'6교시'],[5,'3교시']]},
+t:{n:'운영체제(01)',p:'나린빛',w:[[1,'3교시'],[3,'3교시']]},u:{n:'알고리즘(01)',p:'도담온',w:[[2,'2교시'],[4,'2교시']]},v:{n:'데이터베이스(02)',p:'도담온',w:[[1,'5교시'],[5,'5교시']]},
+w:{n:'반응공학(01)',p:'새론별',w:[[1,'4교시'],[3,'4교시']]},x:{n:'기기분석(01)',p:'예그린',w:[[2,'3교시'],[4,'3교시']]},z:{n:'고분자공학(02)',p:'예그린',w:[[1,'7교시'],[5,'4교시']]}};
+// 단과대학(COL) 아래에 학과(U)가 있다. 학과마다 학생, 교수, 학과사무실, 학과장이 모두 있어야 신고가 끝까지 간다(test/에서 확인).
+const COL={eng:'가상공과대학',biz:'가상경영공공대학'},U={me:{n:'기계공학과',col:'eng'},ee:{n:'전기전자공학과',col:'eng'},cs:{n:'컴퓨터공학과',col:'eng'},ch:{n:'화학공학과',col:'eng'},ba:{n:'경영학과',col:'biz'},pa:{n:'행정학과',col:'biz'}};
+const EN=['a','b','c','d','e'],ST={h:{n:'김하늘',no:'20990001',y:3,u:'me',m:'기계공학',cl:EN},m:{n:'이마루',no:'20990002',y:4,u:'me',m:'기계공학',cl:EN},s:{n:'박새봄',no:'20990003',y:3,u:'me',m:'기계공학',cl:EN},n:{n:'정노을',no:'20990004',y:2,u:'ba',m:'경영학',cl:['f','g','i']},y:{n:'한여울',no:'20990005',y:3,u:'pa',m:'행정학',cl:['j','k','l']},
+e:{n:'오하람',no:'20990006',y:3,u:'ee',m:'전기전자공학',cl:['o','q','r']},c:{n:'서나래',no:'20990007',y:3,u:'cs',m:'컴퓨터공학',cl:['t','u','v']},g:{n:'강다온',no:'20990008',y:3,u:'ch',m:'화학공학',cl:['w','x','z']}},DW='일월화수목금토',PR=[...new Set(Object.values(C).map(c=>c.p))];
 const RO={stu:'학생',acad:'학사관리팀',prof:'담당교수',office:'학과사무실',chair:'학부(과)장',dean:'단과대학'},SG=['담당','팀(실)장','부학장','학장'];
 const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>iso(new Date()),gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),md=s=>{const d=dt(s);return`${d.getMonth()+1}. ${d.getDate()}.`};
 const path=a=>[...(a.type==='결석'&&a.r==='8'?['acad']:[]),'prof','office','chair','dean'];
@@ -29,20 +35,16 @@ const nextMon=()=>{const d=dt(today());d.setDate(d.getDate()+((8-d.getDay())%7||
 const exam=(id,f,t)=>{for(let i=0,n=Math.min(gap(f,t),6);i<=n;i++){const d=dt(f);d.setDate(d.getDate()+i);if(C[id].w.some(w=>w[0]===d.getDay()))return iso(d)}};
 const timing=a=>{if(a.type!=='결시'||!a.from||!a.to||a.from>a.to)return null;const x=a.cs.map(c=>({c:c.c,d:exam(c.c,a.from,a.to)})).filter(v=>v.d),late=x.filter(v=>v.d<a.at),day=x.filter(v=>v.d===a.at),nm=l=>l.map(v=>`${C[v.c].n} ${md(v.d)}`).join(', ');return late.length?{k:'late',t:'사후 신고',m:nm(late)}:day.length?{k:'day',t:'시험 당일 신고',m:nm(day)}:x.length?{k:'pre',t:'시험 전에 신고',m:''}:null};
 const isLate=a=>timing(a)?.k==='late';
-const seed=()=>({role:'stu',view:'new',sel:101,prof:PR[0],lp:'',next:107,draft:{type:'결시',r:'5',from:nextMon(),to:nextMon(),why:'입원 예정',late:'',doc:'입원확인서(예시).pdf',off:[]},apps:[
-{id:101,who:'h',type:'결석',r:'1',from:'2026-11-04',to:'2026-11-04',why:'예비군 훈련',doc:'소집통지서(예시).pdf',at:'2026-11-05',st:2,sg:0,cs:[{c:'b',s:'ok',t:'2026-11-05'},{c:'d',s:'ok',t:'2026-11-06'}],log:[L('2026-11-05','학생','신고'),L('2026-11-05','윤슬빛 교수','유체역학(02) 승인'),L('2026-11-06','한바다 교수','전산기계제도(03) 승인'),L('2026-11-06','학과사무실','접수')]},
-{id:102,who:'m',type:'결석',r:'8',from:'2026-11-23',to:'2026-12-18',why:'11월 23일 입사',doc:'재직증명서(예시).pdf',at:'2026-11-23',st:0,sg:0,cs:[{c:'a',s:'wait'},{c:'e',s:'wait'}],log:[L('2026-11-23','학생','신고')]},
-{id:103,who:'s',type:'결시',r:'4',from:'2026-12-15',to:'2026-12-17',why:'가족 장례',late:'장례를 치르느라 시험 전에 신고하지 못했습니다',doc:'사망확인서(예시).pdf',at:'2026-12-18',st:0,sg:0,cs:[{c:'c',s:'wait'},{c:'d',s:'wait'}],log:[L('2026-12-18','학생','사후 신고','장례를 치르느라 시험 전에 신고하지 못했습니다')]},
-{id:104,who:'n',type:'결시',r:'5',from:'2026-12-14',to:'2026-12-14',why:'입원 치료',doc:'입원확인서(예시).pdf',at:'2026-12-11',st:1,sg:0,cs:[{c:'f',s:'ok',t:'2026-12-11'}],log:[L('2026-12-11','학생','신고'),L('2026-12-11','남다온 교수','마케팅원론(01) 승인')]},
-{id:105,who:'y',type:'결석',r:'6',from:'2026-11-17',to:'2026-11-17',why:'지역 행사 지원',doc:'협조 공문(예시).pdf',at:'2026-11-13',st:4,sg:4,cs:[{c:'j',s:'ok',t:'2026-11-13'}],log:[L('2026-11-13','학생','신고'),L('2026-11-13','류가람 교수','지방자치론(01) 승인'),L('2026-11-16','학과사무실','접수'),L('2026-11-16','학부(과)장','확인'),...SG.map(x=>L('2026-11-18','단과대학',x+' 결재'))]},
-{id:106,who:'y',type:'결시',r:'1',from:'2026-12-17',to:'2026-12-17',why:'예비군 훈련',doc:'소집통지서(예시).pdf',at:'2026-12-10',st:4,sg:4,cs:[{c:'k',s:'ok',t:'2026-12-10'}],log:[L('2026-12-10','학생','신고'),L('2026-12-10','남다온 교수','정책분석평가론(01) 승인'),L('2026-12-11','학과사무실','접수'),L('2026-12-11','학부(과)장','확인'),...SG.map(x=>L('2026-12-14','단과대학',x+' 결재'))]}]});
+// 처음 상태. 신고는 하나도 없다. draft는 신고서의 첫 입력값이다.
+const seed=()=>({next:101,draft:{type:'결시',r:'5',from:nextMon(),to:nextMon(),why:'입원 예정',late:'',doc:'입원확인서(예시).pdf',off:[]},apps:[]});
 const slots=(id,f,t)=>{const o=[];if(!f||!t||f>t)return o;const n=Math.min(gap(f,t),6);for(const w of C[id].w)for(let i=0;i<=n;i++){const d=dt(f);d.setDate(d.getDate()+i);if(d.getDay()===w[0]){o.push(w);break}}return o};
 const now=a=>a.dead||a.st>=path(a).length?null:path(a)[a.st];
 const state=a=>a.dead?'반려':a.hold?'보완 요청':now(a)?RO[now(a)]+(now(a)==='dean'?' '+SG[a.sg]:'')+' 차례':'승인 완료';
 
-// 학과사무실·학부(과)장·단과대학은 자기 소속 학생의 신고만 처리한다. unit을 비우면 소속을 가리지 않는다(관리자).
+// 학과사무실·학부(과)장은 자기 학과, 단과대학은 자기 단과대학 학생의 신고만 처리한다. unit을 비우면 소속을 가리지 않는다(관리자).
 // 단과대학 결재는 sign으로 나눈다. staff: 부학장까지, top: 학장만, 비우면 모두(관리자).
-const mine=(a,r,prof,unit,sign)=>!a.hold&&now(a)===r&&(r!=='dean'||!sign||(sign==='top')===(a.sg===SG.length-1))&&(r==='prof'?a.cs.some(c=>c.s==='wait'&&C[c.c].p===prof):r==='acad'||!unit||ST[a.who].u===unit);
+const under=(who,r,unit)=>!unit||(r==='dean'?U[ST[who].u].col:ST[who].u)===unit;
+const mine=(a,r,prof,unit,sign)=>!a.hold&&now(a)===r&&(r!=='dean'||!sign||(sign==='top')===(a.sg===SG.length-1))&&(r==='prof'?a.cs.some(c=>c.s==='wait'&&C[c.c].p===prof):r==='acad'||under(a.who,r,unit));
 const follow=a=>!now(a)&&!a.dead&&a.type==='결시'?a.cs.filter(c=>c.s==='ok'&&!c.mk):[];
 const LATE='시험 전에 신고하지 못한 이유를 적어 주세요.',filed=(d,apps)=>apps.find(a=>a.id===d.edit)?.at||today();
 // 생리 결석은 월 1일(제35조 제1항 제3호). 같은 달에 이미 낸 신고를 찾는다. 반려된 신고와 지금 고치는 신고는 세지 않는다.
@@ -84,14 +86,19 @@ return m}
 // 반려 알림. 처리 기록의 반려 줄을 그대로 쓰고, 학생이 확인하면 그 줄에 seen을 남긴다. 과목 하나만 반려되어도 알린다.
 const rejects=a=>a.log.filter(l=>l.w!=='학생'&&/(^| )반려$/.test(l.x));
 const unread=(apps,who)=>apps.filter(a=>a.who===who).flatMap(a=>rejects(a).filter(l=>!l.seen).map(l=>({a,l})));
-function seen(a,who){if(a?.who!==who)throw new Error('내 신고만 확인할 수 있습니다');for(const l of rejects(a))l.seen=1}
+// 그 밖에 학생이 알아야 할 소식: 보완 요청(다시 내기 전까지), 최종 승인, 별도 시험·과제 안내
+const tells=a=>a.log.filter(l=>l.w!=='학생'&&(l.x==='학장 결재'||/ (별도 시험|과제물|생략) 안내$/.test(l.x)||a.hold&&l===a.log.at(-1)));
+const told=(apps,who)=>apps.filter(a=>a.who===who).flatMap(a=>tells(a).filter(l=>!l.seen).map(l=>({a,l})));
+function seen(a,who){if(a?.who!==who)throw new Error('내 신고만 확인할 수 있습니다');for(const l of [...rejects(a),...tells(a)])l.seen=1}
 // 승인 요청 알림. 앞 단계가 승인해 차례가 된 신고를 그 단계의 승인자에게 알린다. 확인하면 heard에 그때까지 학생이 낸 횟수를 적어, 보완해서 다시 내면 또 알린다.
 const filings=a=>a.log.filter(l=>l.w==='학생').length,desk=(r,prof,sign)=>r==='prof'?prof:r+(sign||'');
 // l은 이 차례로 넘긴 기록이다. 교수끼리는 순서가 없으므로 교수에게는 다른 교수의 처리를 빼고 보여 준다.
 const asks=(apps,r,prof,unit,sign)=>apps.filter(a=>mine(a,r,prof,unit,sign)&&filings(a)>(a.heard?.[desk(r,prof,sign)]||0)).map(a=>({a,l:a.log.filter(l=>r!=='prof'||!/ 교수$/.test(l.w)).at(-1),cs:r==='prof'?a.cs.filter(c=>c.s==='wait'&&C[c.c].p===prof):[]}));
-function hear(a,r,prof,unit,sign){if(!a||!mine(a,r,prof,unit,sign))throw new Error('내 차례의 신고만 확인할 수 있습니다');a.heard={...a.heard,[desk(r,prof,sign)]:filings(a)}}
+// 결시가 최종 승인되면 담당교수에게 별도 시험이나 과제를 정하라고 알린다.
+const marks=(apps,prof)=>apps.map(a=>({a,l:a.log.at(-1),mk:1,cs:follow(a).filter(c=>C[c.c].p===prof)})).filter(v=>v.cs.length&&!v.a.heard?.['mark '+prof]);
+function hear(a,r,prof,unit,sign){const k=a&&r==='prof'&&follow(a).some(c=>C[c.c].p===prof);if(!k&&(!a||!mine(a,r,prof,unit,sign)))throw new Error('내 차례의 신고만 확인할 수 있습니다');a.heard={...a.heard,...(k?{['mark '+prof]:1}:{[desk(r,prof,sign)]:filings(a)})}}
 // 결시 승인 뒤 별도 시험·과제 안내
 function mark(a,prof,cid,k,day,m){const c=follow(a).find(c=>c.c===cid&&C[c.c].p===prof);if(!c)throw new Error('안내할 과목이 아닙니다');
 if(!['별도 시험','과제물',...(a.r==='2'?['생략']:[])].includes(k))throw new Error('방법을 골라 주세요');if(k!=='생략'&&!day)throw new Error('날짜를 골라 주세요');
 c.mk={k,d:day||'',m:(m||'').trim()};a.log.push(L(today(),prof+' 교수',C[c.c].n+' '+k+' 안내'))}
-return{P,R,C,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,seen,asks,hear,mark}})();
+return{P,R,C,COL,U,ST,DW,PR,RO,SG,dt,iso,today,gap,md,path,L,exam,timing,isLate,seed,slots,now,state,mine,follow,LATE,filed,monthly,check,asApp,submit,act,rejects,unread,told,seen,asks,marks,hear,under,mark}})();

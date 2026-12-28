@@ -1,15 +1,15 @@
 // 저장과 자료를 한 곳에 모은다. 화면은 이 파일의 함수만 부른다.
 // 지금은 이 브라우저(localStorage)에 저장한다. 같은 브라우저의 다른 탭에는 바로 반영된다.
 // 공용 저장소를 붙일 때는 read/write 두 함수만 바꾸면 된다.
-const KEY = 'uou-paperplane2-v1', { seed, ST } = globalThis.RULES;
+const KEY = 'uou-paperplane2-v2', { seed, ST } = globalThis.RULES;
 export const PASSWORD = '1234'; // 연습용 공통 비밀번호. 자료를 지키는 장치가 아니다.
 
 const first = () => { const s = seed(); return { v: 1, apps: s.apps, next: s.next, plans: [], nextPlan: 1 }; };
 const good = d => d?.v === 1 && Array.isArray(d.apps) && Array.isArray(d.plans) && d.apps.every(a => ST[a.who] && Array.isArray(a.cs));
 let mem = null;
-// 예전에 '학장실'로 저장된 기록을 '단과대학'으로 읽는다.
-const renew = d => { for (const a of d.apps) for (const x of [...(a.log || []), a.hold]) if (x?.w === '학장실') x.w = '단과대학'; return d; };
-const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (good(d)) return renew(d); } catch { } return mem || first(); };
+// 학과를 나누기 전(v1)에 시험하며 쌓인 신고와 포트폴리오는 지운다.
+try { localStorage.removeItem('uou-paperplane2-v1'); } catch { }
+const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (good(d)) return d; } catch { } return mem || first(); };
 const write = d => { mem = d; try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } };
 
 export const load = () => read();
